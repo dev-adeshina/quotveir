@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Timeline } from '@/components/ui/Timeline';
 import { mockTimelineItems } from '@/lib/mock/data';
+import { quotations as providerQuotations } from '@/routes/provider';
 
 const prototypeAreas = [
     {
@@ -21,7 +22,7 @@ const prototypeAreas = [
         title: 'Documents',
         description:
             'Quotation and invoice workspace entry points with isolated mock records.',
-        href: '/provider/quotations',
+        href: providerQuotations.url(),
     },
     {
         title: 'Projects',

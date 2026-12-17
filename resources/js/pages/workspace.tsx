@@ -1,5 +1,7 @@
 import { WorkspacePlaceholder } from '@/layouts/AppLayout';
 import ProjectTimeline from '@/pages/project-timeline';
+import InvoiceWorkspace from '@/pages/prototype/invoices';
+import QuotationWorkspace from '@/pages/prototype/quotations';
 import ServiceRequests from '@/pages/prototype/service-requests';
 
 interface WorkspacePageProps {
@@ -143,6 +145,22 @@ export default function Workspace({ pageKey }: { pageKey: string }) {
 
     if (pageKey === 'provider-requests') {
         return <ServiceRequests role="provider" />;
+    }
+
+    if (pageKey === 'client-quotations' || pageKey === 'provider-quotations') {
+        return (
+            <QuotationWorkspace
+                role={pageKey === 'client-quotations' ? 'client' : 'provider'}
+            />
+        );
+    }
+
+    if (pageKey === 'client-invoices' || pageKey === 'provider-invoices') {
+        return (
+            <InvoiceWorkspace
+                role={pageKey === 'client-invoices' ? 'client' : 'provider'}
+            />
+        );
     }
 
     if (pageKey === 'client-projects' || pageKey === 'provider-projects') {

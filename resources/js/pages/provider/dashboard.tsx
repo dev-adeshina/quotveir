@@ -4,7 +4,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
-import { requests } from '@/routes/provider';
+import { invoices as providerInvoices, requests } from '@/routes/provider';
 import {
     mockInvoices,
     mockProjects,
@@ -143,7 +143,7 @@ export default function ProviderDashboard() {
                         description="Rows use shared status patterns and mock data."
                         action={
                             <Link
-                                href="/provider/invoices"
+                                href={providerInvoices.url()}
                                 className="text-base font-medium text-brand-cobalt"
                             >
                                 View all

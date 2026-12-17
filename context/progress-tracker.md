@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 03 — Client and provider workspaces (complete).
+- Unit 04 — Quotation and invoice screens (complete).
 
 ## Completed
 
@@ -18,6 +18,7 @@ Update this file after every meaningful implementation change.
 - Reused the timeline pattern on the landing page as a static preview driven by the same mock milestone data.
 - Unit 02 — Identity and profile screens (`context/specs/02-ui-identity-and-profile-screens.md`): mock identity forms and validation, verification/recovery previews, dashboard Start and profile selection, provider business profile, and account navigation. The landing page and public sign-in/registration screens use a shared editorial visual direction. All flows remain mock-only.
 - Unit 03 — Client and provider workspaces (`context/specs/03-ui-client-and-provider-workspaces.md`): client/provider dashboard request summaries, client request listing and creation, local invitation preview, request details, and provider incoming-request list/detail. The mock client-to-provider journey is demonstrable across prototype routes; state resets on reload. No real invitations, persistence, marketplace, or approval workflow.
+- Unit 04 — Quotation and invoice screens (`context/specs/04-ui-quotation-and-invoice-screens.md`): mock quotation list/editor/preview/sent/accepted/replaced/guest views and invoice list/create/detail/guest views. All specified service quotation fields, manual tax, one currency per document, sent immutability, replacement eligibility, and standalone/project invoice cases are represented. Guest views are local, read-only previews. No PDF service, email, real magic links, persistence, automatic tax engine, or payment processing.
 
 ## In Progress
 
@@ -46,3 +47,4 @@ Update this file after every meaningful implementation change.
 - Landing page refreshed with a responsive editorial hero inspired by the supplied reference; sign-in and registration remain prominent, and prototype navigation and timeline preview are retained below it.
 - Sign-in and registration use the same editorial visual style, while verification and recovery retain the standard auth layout.
 - Unit 03 verification: TypeScript check, 42 frontend tests, 24 Laravel tests (188 assertions), production build, and the browser client-to-provider request journey pass.
+- Unit 04 verification: TypeScript check, formatting/lint check, 57 frontend tests, production build, and browser journeys for quotation draft/send/replacement, invoice creation, guest previews, and reload-reset mock state pass. No PHP routes or backend behavior changed.

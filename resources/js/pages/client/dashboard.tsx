@@ -4,7 +4,11 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
-import { requests } from '@/routes/client';
+import {
+    invoices as clientInvoices,
+    quotations as clientQuotations,
+    requests,
+} from '@/routes/client';
 import {
     mockInvoices,
     mockProjects,
@@ -160,7 +164,7 @@ export default function ClientDashboard() {
                         description="Mock records; no server state is used."
                         action={
                             <Link
-                                href="/client/quotations"
+                                href={clientQuotations.url()}
                                 className="text-base font-medium text-brand-cobalt"
                             >
                                 View all
@@ -176,6 +180,14 @@ export default function ClientDashboard() {
                     <CardHeader
                         title="Invoices"
                         description="Payment proof is submitted externally."
+                        action={
+                            <Link
+                                href={clientInvoices.url()}
+                                className="text-base font-medium text-brand-cobalt"
+                            >
+                                View all
+                            </Link>
+                        }
                     />
                     <CardBody>
                         <DataTable

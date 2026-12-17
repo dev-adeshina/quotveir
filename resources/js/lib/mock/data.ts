@@ -1,5 +1,13 @@
-import { requests as clientRequests } from '@/routes/client';
-import { requests as providerRequests } from '@/routes/provider';
+import {
+    invoices as clientInvoices,
+    quotations as clientQuotations,
+    requests as clientRequests,
+} from '@/routes/client';
+import {
+    invoices as providerInvoices,
+    quotations as providerQuotations,
+    requests as providerRequests,
+} from '@/routes/provider';
 
 /**
  * Isolated mock data for the UI prototype. No backend, persistence, or auth.
@@ -28,6 +36,34 @@ export interface MockQuote {
     status: 'Draft' | 'Sent' | 'Accepted' | 'Replaced' | 'Expired';
     version: number;
     expiresAt: string;
+    serviceDescription: string;
+    scope: string;
+    exclusions: string;
+    assumptions: string;
+    duration: string;
+    rates: MockQuoteRate[];
+    expenses: MockQuoteExpense[];
+    taxAmount: string;
+    paymentTerms: string;
+    invoiceTriggers: string[];
+    paymentDependencies: string[];
+    sentAt?: string;
+    previousVersionId?: string;
+    replacedBy?: string;
+}
+
+export interface MockQuoteRate {
+    id: string;
+    description: string;
+    quantity: string;
+    unit: 'hour' | 'day' | 'fixed';
+    rate: string;
+}
+
+export interface MockQuoteExpense {
+    id: string;
+    description: string;
+    amount: string;
 }
 
 export interface MockInvoice {
@@ -37,6 +73,14 @@ export interface MockInvoice {
     currency: string;
     status: 'Draft' | 'Sent' | 'Payment submitted' | 'Verified';
     reference: string;
+    invoiceType: 'Standalone' | 'Project';
+    projectName: string | null;
+    serviceDescription: string;
+    subtotal: string;
+    taxAmount: string;
+    dueAt: string;
+    paymentTerms: string;
+    trigger: string | null;
 }
 
 export interface MockServiceRequest {
@@ -87,15 +131,44 @@ export const mockUser: MockUser = {
     activeRole: 'provider',
 };
 
-export const mockQuotes: MockQuote[] = [
+const initialMockQuotes: MockQuote[] = [
     {
         id: 'Q-1042',
         client: 'Northstar Studio',
         amount: '4,800.00',
         currency: 'USD',
         status: 'Sent',
-        version: 2,
+        version: 1,
         expiresAt: '2026-12-24',
+        serviceDescription: 'Brand identity design and implementation support.',
+        scope: 'Brand discovery, visual identity, and handoff guidelines.',
+        exclusions: 'Printing, paid stock assets, and ongoing design support.',
+        assumptions: 'Client supplies existing brand materials before kickoff.',
+        duration: 'Three weeks from project start.',
+        rates: [
+            {
+                id: 'rate-q1042-1',
+                description: 'Brand discovery',
+                quantity: '16',
+                unit: 'hour',
+                rate: '75.00',
+            },
+            {
+                id: 'rate-q1042-2',
+                description: 'Visual identity system',
+                quantity: '40',
+                unit: 'hour',
+                rate: '90.00',
+            },
+        ],
+        expenses: [],
+        taxAmount: '0.00',
+        paymentTerms: '50% on acceptance; balance on project completion.',
+        invoiceTriggers: ['On quotation acceptance', 'At project completion'],
+        paymentDependencies: [
+            'Final delivery depends on the completion invoice.',
+        ],
+        sentAt: '2026-12-16',
     },
     {
         id: 'Q-1041',
@@ -105,26 +178,128 @@ export const mockQuotes: MockQuote[] = [
         status: 'Accepted',
         version: 1,
         expiresAt: '2026-12-20',
+        serviceDescription: 'Design system accessibility review.',
+        scope: 'Review core components and provide prioritized recommendations.',
+        exclusions: 'Implementation of recommendations is not included.',
+        assumptions: 'Review is limited to the supplied component library.',
+        duration: 'Five business days.',
+        rates: [
+            {
+                id: 'rate-q1041-1',
+                description: 'Accessibility review',
+                quantity: '10',
+                unit: 'hour',
+                rate: '215.00',
+            },
+        ],
+        expenses: [],
+        taxAmount: '0.00',
+        paymentTerms: 'Due at project completion.',
+        invoiceTriggers: ['At project completion'],
+        paymentDependencies: [],
+        sentAt: '2026-12-15',
     },
     {
-        id: 'Q-1040',
+        id: 'Q-1044',
         client: 'Mosaic Works',
         amount: '7,900.00',
         currency: 'EUR',
         status: 'Draft',
-        version: 1,
+        version: 2,
         expiresAt: '2026-12-28',
+        serviceDescription: 'Website redesign and launch support.',
+        scope: 'Content review, responsive design, and production handoff.',
+        exclusions: 'Copywriting, hosting, and third-party subscription fees.',
+        assumptions: 'Client provides approved copy and image assets.',
+        duration: 'Four weeks.',
+        rates: [
+            {
+                id: 'rate-q1044-1',
+                description: 'Design and implementation',
+                quantity: '1',
+                unit: 'fixed',
+                rate: '7600.00',
+            },
+        ],
+        expenses: [
+            {
+                id: 'expense-q1044-1',
+                description: 'Asset licensing allowance',
+                amount: '300.00',
+            },
+        ],
+        taxAmount: '0.00',
+        paymentTerms: '50% on acceptance; balance at launch.',
+        invoiceTriggers: ['On quotation acceptance', 'At project completion'],
+        paymentDependencies: [
+            'Launch depends on the final invoice being paid.',
+        ],
+        previousVersionId: 'Q-1040',
+    },
+    {
+        id: 'Q-1040',
+        client: 'Mosaic Works',
+        amount: '7,500.00',
+        currency: 'EUR',
+        status: 'Replaced',
+        version: 1,
+        expiresAt: '2026-12-20',
+        serviceDescription: 'Website redesign and launch support.',
+        scope: 'Content review, responsive design, and production handoff.',
+        exclusions: 'Copywriting, hosting, and third-party subscription fees.',
+        assumptions: 'Client provides approved copy and image assets.',
+        duration: 'Four weeks.',
+        rates: [
+            {
+                id: 'rate-q1040-1',
+                description: 'Design and implementation',
+                quantity: '1',
+                unit: 'fixed',
+                rate: '7200.00',
+            },
+        ],
+        expenses: [
+            {
+                id: 'expense-q1040-1',
+                description: 'Asset licensing allowance',
+                amount: '300.00',
+            },
+        ],
+        taxAmount: '0.00',
+        paymentTerms: '50% on acceptance; balance at launch.',
+        invoiceTriggers: ['On quotation acceptance', 'At project completion'],
+        paymentDependencies: [
+            'Launch depends on the final invoice being paid.',
+        ],
+        sentAt: '2026-12-12',
+        replacedBy: 'Q-1044',
     },
 ];
+
+export const mockQuotes: MockQuote[] = initialMockQuotes.map((quote) => ({
+    ...quote,
+    rates: quote.rates.map((rate) => ({ ...rate })),
+    expenses: quote.expenses.map((expense) => ({ ...expense })),
+    invoiceTriggers: [...quote.invoiceTriggers],
+    paymentDependencies: [...quote.paymentDependencies],
+}));
 
 export const mockInvoices: MockInvoice[] = [
     {
         id: 'INV-2108',
-        client: 'Northstar Studio',
+        client: 'Harbor Labs',
         amount: '1,200.00',
         currency: 'USD',
         status: 'Payment submitted',
         reference: 'QV-2108-USD',
+        invoiceType: 'Project',
+        projectName: 'Harbor Labs redesign',
+        serviceDescription: 'Design system delivery milestone.',
+        subtotal: '1,200.00',
+        taxAmount: '0.00',
+        dueAt: '2026-12-24',
+        paymentTerms: 'Due within 14 days. Payment is made externally.',
+        trigger: 'Design system delivery milestone',
     },
     {
         id: 'INV-2107',
@@ -133,8 +308,190 @@ export const mockInvoices: MockInvoice[] = [
         currency: 'USD',
         status: 'Verified',
         reference: 'QV-2107-USD',
+        invoiceType: 'Standalone',
+        projectName: null,
+        serviceDescription:
+            'Accessibility review for the supplied component library.',
+        subtotal: '2,150.00',
+        taxAmount: '0.00',
+        dueAt: '2026-12-20',
+        paymentTerms: 'Due on receipt. Payment is made externally.',
+        trigger: null,
+    },
+    {
+        id: 'INV-2109',
+        client: 'Mosaic Works',
+        amount: '750.00',
+        currency: 'EUR',
+        status: 'Draft',
+        reference: 'QV-2109-EUR',
+        invoiceType: 'Standalone',
+        projectName: null,
+        serviceDescription: 'Initial content and asset review.',
+        subtotal: '700.00',
+        taxAmount: '50.00',
+        dueAt: '2026-12-28',
+        paymentTerms: 'Due within 14 days. Payment is made externally.',
+        trigger: null,
     },
 ];
+
+const initialMockInvoices: MockInvoice[] = mockInvoices.map((invoice) => ({
+    ...invoice,
+}));
+
+export function resetMockQuotes(): void {
+    mockQuotes.splice(
+        0,
+        mockQuotes.length,
+        ...initialMockQuotes.map((quote) => ({
+            ...quote,
+            rates: quote.rates.map((rate) => ({ ...rate })),
+            expenses: quote.expenses.map((expense) => ({ ...expense })),
+            invoiceTriggers: [...quote.invoiceTriggers],
+            paymentDependencies: [...quote.paymentDependencies],
+        })),
+    );
+}
+
+export function getMockQuote(quoteId: string): MockQuote | undefined {
+    return mockQuotes.find((quote) => quote.id === quoteId);
+}
+
+export function createMockQuote(
+    quote: Omit<
+        MockQuote,
+        | 'id'
+        | 'status'
+        | 'version'
+        | 'sentAt'
+        | 'previousVersionId'
+        | 'replacedBy'
+    >,
+): MockQuote {
+    const highestId = mockQuotes.reduce((highest, current) => {
+        const numericId = Number(current.id.replace('Q-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+    const createdQuote: MockQuote = {
+        ...quote,
+        id: `Q-${highestId + 1}`,
+        status: 'Draft',
+        version: 1,
+    };
+
+    mockQuotes.unshift(createdQuote);
+
+    return createdQuote;
+}
+
+export function updateMockQuoteDraft(
+    quoteId: string,
+    changes: Partial<
+        Omit<
+            MockQuote,
+            | 'id'
+            | 'status'
+            | 'version'
+            | 'sentAt'
+            | 'previousVersionId'
+            | 'replacedBy'
+        >
+    >,
+): MockQuote | undefined {
+    const quote = getMockQuote(quoteId);
+
+    if (!quote || quote.status !== 'Draft') {
+        return undefined;
+    }
+
+    Object.assign(quote, changes);
+
+    return quote;
+}
+
+export function markMockQuoteSent(
+    quoteId: string,
+    sentAt: string,
+): MockQuote | undefined {
+    const quote = getMockQuote(quoteId);
+
+    if (!quote || quote.status !== 'Draft') {
+        return undefined;
+    }
+
+    quote.status = 'Sent';
+    quote.sentAt = sentAt;
+
+    return quote;
+}
+
+export function replaceMockQuote(quoteId: string): MockQuote | undefined {
+    const quote = getMockQuote(quoteId);
+
+    if (!quote || quote.status !== 'Sent') {
+        return undefined;
+    }
+
+    const highestId = mockQuotes.reduce((highest, current) => {
+        const numericId = Number(current.id.replace('Q-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+    const replacement: MockQuote = {
+        ...quote,
+        id: `Q-${highestId + 1}`,
+        status: 'Draft',
+        version: quote.version + 1,
+        sentAt: undefined,
+        previousVersionId: quote.id,
+        replacedBy: undefined,
+        rates: quote.rates.map((rate) => ({ ...rate })),
+        expenses: quote.expenses.map((expense) => ({ ...expense })),
+        invoiceTriggers: [...quote.invoiceTriggers],
+        paymentDependencies: [...quote.paymentDependencies],
+    };
+
+    quote.status = 'Replaced';
+    quote.replacedBy = replacement.id;
+    mockQuotes.unshift(replacement);
+
+    return replacement;
+}
+
+export function resetMockInvoices(): void {
+    mockInvoices.splice(
+        0,
+        mockInvoices.length,
+        ...initialMockInvoices.map((invoice) => ({ ...invoice })),
+    );
+}
+
+export function getMockInvoice(invoiceId: string): MockInvoice | undefined {
+    return mockInvoices.find((invoice) => invoice.id === invoiceId);
+}
+
+export function createMockInvoice(
+    invoice: Omit<MockInvoice, 'id' | 'reference' | 'status'>,
+): MockInvoice {
+    const highestId = mockInvoices.reduce((highest, current) => {
+        const numericId = Number(current.id.replace('INV-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+    const invoiceNumber = highestId + 1;
+    const createdInvoice: MockInvoice = {
+        ...invoice,
+        id: `INV-${invoiceNumber}`,
+        reference: `QV-${invoiceNumber}-${invoice.currency}`,
+        status: 'Draft',
+    };
+
+    mockInvoices.unshift(createdInvoice);
+
+    return createdInvoice;
+}
 
 const initialMockServiceRequests: MockServiceRequest[] = [
     {
@@ -304,13 +661,13 @@ export const clientNavigation: NavigationItem[] = [
     },
     {
         label: 'Quotations',
-        href: '/client/quotations',
-        description: 'Review, accept, or request changes.',
+        href: clientQuotations.url(),
+        description: 'Review service quotations and their versions.',
     },
     {
         label: 'Invoices',
-        href: '/client/invoices',
-        description: 'View invoices and submit payment proof.',
+        href: clientInvoices.url(),
+        description: 'View service invoices and external payment terms.',
     },
     {
         label: 'Projects',
@@ -342,13 +699,13 @@ export const providerNavigation: NavigationItem[] = [
     },
     {
         label: 'Quotations',
-        href: '/provider/quotations',
-        description: 'Draft, send, and track quotation versions.',
+        href: providerQuotations.url(),
+        description: 'Create drafts and review quotation versions.',
     },
     {
         label: 'Invoices',
-        href: '/provider/invoices',
-        description: 'Create invoices and verify payment proof.',
+        href: providerInvoices.url(),
+        description: 'Create service invoices with external payment terms.',
     },
     {
         label: 'Projects',
