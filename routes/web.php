@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+
+Route::inertia('/', 'welcome')->name('home');
+
+// UI prototype routes. These render mock React screens only; no backend
+// behavior, authentication, persistence, or state-changing endpoints exist.
+Route::inertia('/prototype/identity', 'prototype/identity')
+    ->name('prototype.identity');
+
+Route::inertia('/client/dashboard', 'client/dashboard')->name('client.dashboard');
+Route::inertia('/client/requests', 'workspace', ['pageKey' => 'client-requests'])
+    ->name('client.requests');
+Route::inertia('/client/quotations', 'workspace', ['pageKey' => 'client-quotations'])
+    ->name('client.quotations');
+Route::inertia('/client/invoices', 'workspace', ['pageKey' => 'client-invoices'])
+    ->name('client.invoices');
+Route::inertia('/client/projects', 'workspace', ['pageKey' => 'client-projects'])
+    ->name('client.projects');
+Route::inertia('/client/chat', 'workspace', ['pageKey' => 'client-chat'])
+    ->name('client.chat');
+Route::inertia('/client/notifications', 'workspace', ['pageKey' => 'client-notifications'])
+    ->name('client.notifications');
+
+Route::inertia('/provider/dashboard', 'provider/dashboard')
+    ->name('provider.dashboard');
+Route::inertia('/provider/requests', 'workspace', ['pageKey' => 'provider-requests'])
+    ->name('provider.requests');
+Route::inertia('/provider/quotations', 'workspace', ['pageKey' => 'provider-quotations'])
+    ->name('provider.quotations');
+Route::inertia('/provider/invoices', 'workspace', ['pageKey' => 'provider-invoices'])
+    ->name('provider.invoices');
+Route::inertia('/provider/projects', 'workspace', ['pageKey' => 'provider-projects'])
+    ->name('provider.projects');
+Route::inertia('/provider/chat', 'workspace', ['pageKey' => 'provider-chat'])
+    ->name('provider.chat');
+Route::inertia('/provider/notifications', 'workspace', ['pageKey' => 'provider-notifications'])
+    ->name('provider.notifications');

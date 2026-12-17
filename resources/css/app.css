@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans:
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono:
+        ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        'Liberation Mono', 'Courier New', monospace;
+
+    --color-canvas: #f4f6f5;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #edf1f2;
+    --color-surface-hover: #f7f9f8;
+    --color-text-primary: #17232d;
+    --color-text-secondary: #53616d;
+    --color-text-muted: #74818b;
+    --color-border-default: #d9e0e3;
+    --color-border-strong: #b8c4cc;
+    --color-brand-cobalt: #244fc5;
+    --color-brand-cobalt-hover: #1d419f;
+    --color-brand-cobalt-soft: #e8eefc;
+    --color-brand-cobalt-subtle: #f4f7ff;
+    --color-brand-cobalt-active: #173783;
+    --color-brand-cobalt-border: #b9c9f2;
+    --color-accent-cognac: #a85b2a;
+    --color-accent-cognac-strong: #8f4a24;
+    --color-accent-cognac-soft: #f3e1d5;
+    --color-accent-cognac-subtle: #fbf3ee;
+    --color-accent-cognac-border: #d8ad91;
+    --color-status-success: #237a57;
+    --color-status-success-soft: #e8f4ed;
+    --color-status-warning: #8a5a00;
+    --color-status-warning-soft: #fff4d6;
+    --color-status-danger: #b42332;
+    --color-status-danger-soft: #fcebed;
+    --color-focus-ring: #3666d6;
+    --color-ai-accent: #6553b8;
+    --color-ai-soft: #f0edfa;
+    --color-ai-border: #d0c8ee;
+
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-pill: 999px;
+}
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    body {
+        @apply bg-canvas font-sans text-text-primary antialiased;
+    }
+
+    *:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+    }
+}
