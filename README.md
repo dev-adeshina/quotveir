@@ -92,6 +92,18 @@ content types and generates UUID-based storage keys, while
 `PrivateObjectPolicy` restricts access to the owning account. Supported file
 types are PDF, JPEG, PNG, and WebP up to 10 MB.
 
+## PDF rendering
+
+Server-side PDFs use `barryvdh/laravel-dompdf` with Dompdf's bundled DejaVu Sans
+font and private font storage under `storage/app/private/dompdf/fonts`.
+JavaScript, embedded PHP, and remote file access are disabled, and generated
+documents are not written to public storage.
+
+Use `App\Pdf\PdfRenderer::render()` to render trusted server-side HTML into PDF
+bytes, optionally specifying a supported paper size and portrait or landscape
+orientation. The renderer is stateless and reusable across requests; business
+templates and delivery belong to later units.
+
 Run the available checks before submitting changes:
 
 ```bash
