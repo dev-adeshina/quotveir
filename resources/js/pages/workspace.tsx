@@ -1,6 +1,7 @@
 import { WorkspacePlaceholder } from '@/layouts/AppLayout';
 import ProjectTimeline from '@/pages/project-timeline';
 import InvoiceWorkspace from '@/pages/prototype/invoices';
+import ProjectCommunication from '@/pages/prototype/project-communication';
 import QuotationWorkspace from '@/pages/prototype/quotations';
 import ServiceRequests from '@/pages/prototype/service-requests';
 
@@ -44,36 +45,6 @@ const workspacePages: Record<string, WorkspacePageProps> = {
             },
         ],
     },
-    'client-chat': {
-        eyebrow: 'Client workspace',
-        title: 'Project chat',
-        description: 'Reserved for project-scoped conversation presentation.',
-        items: [
-            {
-                label: 'Scoped conversations',
-                detail: 'Messages belong to one authorized project.',
-            },
-            {
-                label: 'No transport',
-                detail: 'No WebSocket or persistence is used in this unit.',
-            },
-        ],
-    },
-    'client-notifications': {
-        eyebrow: 'Client workspace',
-        title: 'Notifications',
-        description: 'Reserved for the in-app notification feed.',
-        items: [
-            {
-                label: 'Informational only',
-                detail: 'Notifications link back to application actions.',
-            },
-            {
-                label: 'No delivery services',
-                detail: 'Email and WebSocket delivery arrive later.',
-            },
-        ],
-    },
     'provider-quotations': {
         eyebrow: 'Provider workspace',
         title: 'Quotations',
@@ -103,36 +74,6 @@ const workspacePages: Record<string, WorkspacePageProps> = {
             {
                 label: 'Manual verification',
                 detail: 'Uploaded proof is not treated as a verified payment.',
-            },
-        ],
-    },
-    'provider-chat': {
-        eyebrow: 'Provider workspace',
-        title: 'Project chat',
-        description: 'Reserved for provider-side project conversations.',
-        items: [
-            {
-                label: 'Project-scoped',
-                detail: 'No cross-project message surface is shown.',
-            },
-            {
-                label: 'Persistence later',
-                detail: 'Messages are mock-only in the UI prototype.',
-            },
-        ],
-    },
-    'provider-notifications': {
-        eyebrow: 'Provider workspace',
-        title: 'Notifications',
-        description: 'Reserved for provider-side in-app activity.',
-        items: [
-            {
-                label: 'No reply by email',
-                detail: 'Notifications link back into the application.',
-            },
-            {
-                label: 'No WebSocket',
-                detail: 'Live delivery is explicitly out of scope here.',
             },
         ],
     },
@@ -169,6 +110,20 @@ export default function Workspace({ pageKey }: { pageKey: string }) {
                 workspace={
                     pageKey === 'client-projects' ? 'client' : 'provider'
                 }
+            />
+        );
+    }
+
+    if (
+        pageKey === 'client-chat' ||
+        pageKey === 'provider-chat' ||
+        pageKey === 'client-notifications' ||
+        pageKey === 'provider-notifications'
+    ) {
+        return (
+            <ProjectCommunication
+                role={pageKey.startsWith('client-') ? 'client' : 'provider'}
+                section={pageKey.endsWith('-chat') ? 'chat' : 'notifications'}
             />
         );
     }

@@ -225,7 +225,7 @@ describe('prototype visual patterns', () => {
 
 describe('project timeline visual pattern', () => {
     it('renders milestones as a connected, ordered timeline', () => {
-        inertiaState.url = '/client/projects';
+        inertiaState.url = '/client/projects?project=PRJ-18';
 
         const markup = renderToStaticMarkup(
             <ProjectTimeline workspace="client" />,

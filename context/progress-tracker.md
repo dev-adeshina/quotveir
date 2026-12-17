@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 04 — Quotation and invoice screens (complete).
+- Unit 05 — Project milestone and communication screens (complete).
 
 ## Completed
 
@@ -19,6 +19,7 @@ Update this file after every meaningful implementation change.
 - Unit 02 — Identity and profile screens (`context/specs/02-ui-identity-and-profile-screens.md`): mock identity forms and validation, verification/recovery previews, dashboard Start and profile selection, provider business profile, and account navigation. The landing page and public sign-in/registration screens use a shared editorial visual direction. All flows remain mock-only.
 - Unit 03 — Client and provider workspaces (`context/specs/03-ui-client-and-provider-workspaces.md`): client/provider dashboard request summaries, client request listing and creation, local invitation preview, request details, and provider incoming-request list/detail. The mock client-to-provider journey is demonstrable across prototype routes; state resets on reload. No real invitations, persistence, marketplace, or approval workflow.
 - Unit 04 — Quotation and invoice screens (`context/specs/04-ui-quotation-and-invoice-screens.md`): mock quotation list/editor/preview/sent/accepted/replaced/guest views and invoice list/create/detail/guest views. All specified service quotation fields, manual tax, one currency per document, sent immutability, replacement eligibility, and standalone/project invoice cases are represented. Guest views are local, read-only previews. No PDF service, email, real magic links, persistence, automatic tax engine, or payment processing.
+- Unit 05 — Project milestone and communication screens (`context/specs/05-ui-project-milestone-and-communication-screens.md`): role-aware project lists/details, milestone timeline and published updates, client review actions, payment-proof states and payment-dependent pauses, project-scoped mock chat, and role-specific notification feeds. State is local and resets on reload. No real uploads, chat transport, notification persistence, WebSockets, payment verification, or automatic milestone transitions.
 
 ## In Progress
 
@@ -48,3 +49,4 @@ Update this file after every meaningful implementation change.
 - Sign-in and registration use the same editorial visual style, while verification and recovery retain the standard auth layout.
 - Unit 03 verification: TypeScript check, 42 frontend tests, 24 Laravel tests (188 assertions), production build, and the browser client-to-provider request journey pass.
 - Unit 04 verification: TypeScript check, formatting/lint check, 57 frontend tests, production build, and browser journeys for quotation draft/send/replacement, invoice creation, guest previews, and reload-reset mock state pass. No PHP routes or backend behavior changed.
+- Unit 05 verification: TypeScript check, formatting/lint check, all 67 frontend tests, production build, and browser journeys for provider milestone updates, client completion, project chat, and notifications pass. No PHP routes or backend behavior changed.

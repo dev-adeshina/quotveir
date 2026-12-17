@@ -4,7 +4,11 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
-import { invoices as providerInvoices, requests } from '@/routes/provider';
+import {
+    invoices as providerInvoices,
+    projects as providerProjects,
+    requests,
+} from '@/routes/provider';
 import {
     mockInvoices,
     mockProjects,
@@ -161,7 +165,15 @@ export default function ProviderDashboard() {
                 <Card>
                     <CardHeader
                         title="Projects"
-                        description="Milestone reviews and payment-dependent pauses appear in a later unit."
+                        description="Milestone reviews and payment-dependent pauses in active project timelines."
+                        action={
+                            <Link
+                                href={providerProjects.url()}
+                                className="text-sm font-medium text-brand-cobalt"
+                            >
+                                View all
+                            </Link>
+                        }
                     />
                     <CardBody>
                         <div className="grid gap-3 sm:grid-cols-2">
