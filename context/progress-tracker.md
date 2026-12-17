@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 10 — Queue infrastructure (completed).
+- Unit 11 — Resend email infrastructure (completed).
 
 ## Completed
 
@@ -25,6 +25,7 @@ Update this file after every meaningful implementation change.
 - Unit 08 — MySQL database foundation (`context/specs/08-mysql-database-foundation.md`): configured MySQL as the application default and in `.env.example`, verified connection to the local `quotveir` database, applied and rolled back the existing baseline migrations, and verified MySQL transaction commit/rollback behavior. Feature tests remain isolated on in-memory SQLite with lazy database refresh. No domain tables were introduced; local credentials remain in the ignored `.env`.
 - Unit 09 — Authentication and authorization foundation (`context/specs/09-authentication-and-authorization-foundation.md`): added rate-limited session login/logout with session rotation and invalidation, secure production session cookies, CSRF-protected Inertia requests, hashed-password verification, safe shared identity props, and a self-only user policy. Registration, profile/team workflows, and domain permissions remain excluded.
 - Unit 10 — Queue infrastructure (`context/specs/10-queue-infrastructure.md`): configured the database queue connection, environment-driven worker defaults and CLI overrides, timeout/backoff/retry handling, and database failed-job recording; added the harmless verification job and verified dispatch, processing, persistence, failure, retry, and boundary behavior. No business-specific email, notification, or automation jobs were added.
+- Unit 11 — Resend email infrastructure (`context/specs/11-resend-email-infrastructure.md`): configured the Resend mailer, API key and no-reply sender environment variables without committed secrets, added the generic transactional mailable and safe mailer wrapper, and added the console-only `mail:verify` transport check with cache-backed sent/failed results. Verified provider-error sanitization, invalid input and boundary handling, retries/duplicates, and exclusion of domain templates and triggers.
 
 ## In Progress
 
@@ -46,6 +47,7 @@ Update this file after every meaningful implementation change.
 - Unit 08 uses MySQL with `utf8mb4`, `utf8mb4_unicode_ci`, and strict mode for local application data; PHPUnit remains isolated on in-memory SQLite. The local MySQL database has Laravel's existing baseline migrations applied to support database-backed sessions; no feature-domain schema was added.
 - Unit 09 uses Laravel's web session guard and Eloquent user provider. Login rotates the session identifier, logout invalidates the session, and Inertia shares only the user's id, name, and email. User-policy discovery supports self-account authorization without adding domain permissions.
 - Unit 10 uses Laravel's database queue and `failed_jobs` table with environment-driven worker defaults (`tries`, `backoff`, `timeout`, sleep, memory, and batch limits) exposed through the application's `queue:work` command. `VerifyQueueJob` is an operational probe only and records its result in the configured cache store; retry operations remain Artisan commands and no queue operations are exposed over HTTP.
+- Unit 11 uses Laravel's `resend` mailer with `resend/resend-php` and `RESEND_API_KEY` from `config/services.php`. `TransactionalMailer` sends the generic `TransactionalEmail` mailable synchronously, validates recipients and content, and converts provider failures to a generic exception without credentials, recipients, or raw provider details. `mail:verify` is console-only, stores only a hashed recipient and generic status in cache, and introduces no domain templates or notification triggers.
 
 ## Session Notes
 
@@ -65,3 +67,4 @@ Update this file after every meaningful implementation change.
 - Unit 08 runtime follow-up: reapplied the existing baseline migrations after rollback so Laravel's configured database session driver has its required `sessions` table. The home page and `/api/health` both returned HTTP 200. The database contains only Laravel starter tables; no feature-domain schema or credentials were committed.
 - Unit 09 verification: all 42 Laravel tests (271 assertions), PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass. Live web middleware checks confirmed a missing CSRF token returns 419, a valid token reaches login validation, and session cookies are HttpOnly and SameSite=Lax.
 - Unit 10 verification: 60 Laravel tests (419 assertions) cover environment-driven queue/worker configuration, CLI overrides, verification job dispatch and persisted cache result, invalid markers/backoff, duplicate processing, retry timing boundaries, failed-job recording and `queue:retry`, console-only retry operations, and exclusion of business jobs. PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass.
+- Unit 11 verification: 81 Laravel tests (506 assertions) cover Resend mailer/sender configuration and blank example credentials, generic mailable rendering and sanitization, verified email delivery and persisted cache result, safe provider failures without secret/recipient leakage, retry and duplicate verification runs, invalid content/recipient input, content and recipient length boundaries, and generic console-only scope. PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass.

@@ -315,7 +315,6 @@ test('includes only the harmless queue verification job', function () {
         ->all();
 
     expect($jobClasses)->toBe([VerifyQueueJob::class]);
-    expect(is_dir(app_path('Mail')))->toBeFalse();
     expect(is_dir(app_path('Notifications')))->toBeFalse();
 });
 

@@ -56,6 +56,25 @@ supervise `php artisan queue:work`, restart workers during deployment with
 `php artisan queue:restart`, inspect failed jobs with `php artisan queue:failed`,
 and requeue them with `php artisan queue:retry <uuid>`.
 
+## Email delivery
+
+Transactional email uses Resend through Laravel's `resend` mailer and the
+`resend/resend-php` client. Set `MAIL_MAILER=resend`, `RESEND_API_KEY`,
+`MAIL_FROM_ADDRESS`, and `MAIL_FROM_NAME` in the environment; keep the API key
+out of version control. `.env.example` documents the variable names without
+values.
+
+Reusable messages are sent through `App\Mail\TransactionalMailer` using the
+generic `App\Mail\TransactionalEmail` mailable. Verify the configured transport
+from the console:
+
+```bash
+php artisan mail:verify recipient@example.com
+```
+
+Provider failures are reported without exposing credentials, recipients, or raw
+provider responses.
+
 Run the available checks before submitting changes:
 
 ```bash
