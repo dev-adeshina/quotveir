@@ -4,11 +4,13 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
+import { requests } from '@/routes/client';
 import {
     mockInvoices,
     mockProjects,
     mockQuotes,
     mockServiceRequests,
+    type MockServiceRequest,
     type MockInvoice,
     type MockQuote,
 } from '@/lib/mock/data';
@@ -86,6 +88,71 @@ export default function ClientDashboard() {
                     <StatCard label="Invoices" value={mockInvoices.length} />
                     <StatCard label="Projects" value={mockProjects.length} />
                 </div>
+
+                <Card>
+                    <CardHeader
+                        title="Service requests"
+                        description="Mock requests and provider invitation previews."
+                        action={
+                            <Link
+                                href={requests.url({
+                                    query: { view: 'create' },
+                                })}
+                                className="text-sm font-medium text-brand-cobalt"
+                            >
+                                Invite a provider
+                            </Link>
+                        }
+                    />
+                    <CardBody>
+                        {mockServiceRequests.length === 0 ? (
+                            <div className="grid justify-items-start gap-2">
+                                <p className="text-sm text-text-secondary">
+                                    No service requests yet.
+                                </p>
+                                <Link
+                                    href={requests.url({
+                                        query: { view: 'create' },
+                                    })}
+                                    className="text-sm font-medium text-brand-cobalt hover:underline"
+                                >
+                                    Create a request
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="grid gap-3">
+                                {mockServiceRequests
+                                    .slice(0, 3)
+                                    .map((request: MockServiceRequest) => (
+                                        <div
+                                            key={request.id}
+                                            className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
+                                        >
+                                            <div>
+                                                <p className="font-medium text-text-primary">
+                                                    {request.title}
+                                                </p>
+                                                <p className="mt-1 text-xs text-text-muted">
+                                                    {request.requestedDocument}{' '}
+                                                    · {request.providerEmail}
+                                                </p>
+                                            </div>
+                                            <Link
+                                                href={requests.url({
+                                                    query: {
+                                                        request: request.id,
+                                                    },
+                                                })}
+                                                className="text-sm font-medium text-brand-cobalt hover:underline"
+                                            >
+                                                View request
+                                            </Link>
+                                        </div>
+                                    ))}
+                            </div>
+                        )}
+                    </CardBody>
+                </Card>
 
                 <Card>
                     <CardHeader

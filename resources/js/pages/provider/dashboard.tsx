@@ -4,13 +4,16 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
+import { requests } from '@/routes/provider';
 import {
     mockInvoices,
     mockProjects,
     mockQuotes,
     mockServiceRequests,
+    mockUser,
     type MockInvoice,
     type MockProject,
+    type MockServiceRequest,
 } from '@/lib/mock/data';
 
 const invoiceColumns = [
@@ -42,6 +45,12 @@ const invoiceColumns = [
 ];
 
 export default function ProviderDashboard() {
+    const incomingRequests = mockServiceRequests.filter(
+        (request) =>
+            request.providerEmail.toLowerCase() ===
+            mockUser.email.toLowerCase(),
+    );
+
     return (
         <AppLayout
             title="Provider overview"
@@ -52,11 +61,11 @@ export default function ProviderDashboard() {
                     <StatCard
                         label="New requests"
                         value={
-                            mockServiceRequests.filter(
+                            incomingRequests.filter(
                                 (request) => request.status === 'New',
                             ).length
                         }
-                        detail="No approval workflow in this unit"
+                        detail="Client-created mock requests"
                     />
                     <StatCard label="Quotations" value={mockQuotes.length} />
                     <StatCard
@@ -73,6 +82,60 @@ export default function ProviderDashboard() {
                         value={mockProjects.length}
                     />
                 </div>
+
+                <Card>
+                    <CardHeader
+                        title="Incoming service requests"
+                        description="Client-created requests addressed to your provider profile."
+                        action={
+                            <Link
+                                href={requests.url()}
+                                className="text-base font-medium text-brand-cobalt"
+                            >
+                                View all
+                            </Link>
+                        }
+                    />
+                    <CardBody>
+                        {incomingRequests.length === 0 ? (
+                            <p className="text-sm text-text-secondary">
+                                No incoming service requests yet.
+                            </p>
+                        ) : (
+                            <div className="grid gap-3">
+                                {incomingRequests
+                                    .slice(0, 3)
+                                    .map((request: MockServiceRequest) => (
+                                        <div
+                                            key={request.id}
+                                            className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
+                                        >
+                                            <div>
+                                                <p className="font-medium text-text-primary">
+                                                    {request.title}
+                                                </p>
+                                                <p className="mt-1 text-xs text-text-muted">
+                                                    From {request.client} ·{' '}
+                                                    {request.requestedDocument}{' '}
+                                                    requested
+                                                </p>
+                                            </div>
+                                            <Link
+                                                href={requests.url({
+                                                    query: {
+                                                        request: request.id,
+                                                    },
+                                                })}
+                                                className="text-sm font-medium text-brand-cobalt hover:underline"
+                                            >
+                                                View request
+                                            </Link>
+                                        </div>
+                                    ))}
+                            </div>
+                        )}
+                    </CardBody>
+                </Card>
 
                 <Card>
                     <CardHeader

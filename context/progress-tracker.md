@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 02 — Identity and profile screens (complete).
+- Unit 03 — Client and provider workspaces (complete).
 
 ## Completed
 
@@ -17,6 +17,7 @@ Update this file after every meaningful implementation change.
 - Added a static, reusable timeline visual pattern and applied it to both client and provider project workspaces using isolated mock milestones.
 - Reused the timeline pattern on the landing page as a static preview driven by the same mock milestone data.
 - Unit 02 — Identity and profile screens (`context/specs/02-ui-identity-and-profile-screens.md`): mock identity forms and validation, verification/recovery previews, dashboard Start and profile selection, provider business profile, and account navigation. The landing page and public sign-in/registration screens use a shared editorial visual direction. All flows remain mock-only.
+- Unit 03 — Client and provider workspaces (`context/specs/03-ui-client-and-provider-workspaces.md`): client/provider dashboard request summaries, client request listing and creation, local invitation preview, request details, and provider incoming-request list/detail. The mock client-to-provider journey is demonstrable across prototype routes; state resets on reload. No real invitations, persistence, marketplace, or approval workflow.
 
 ## In Progress
 
@@ -24,11 +25,11 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 03 — Client and provider workspaces.
+- To be determined.
 
 ## Open Questions
 
-- None blocking Unit 02 completion.
+- None.
 
 ## Architecture Decisions
 
@@ -44,3 +45,4 @@ Update this file after every meaningful implementation change.
 - Markdown cleanup: corrected the root guidance reference, milestone review terminology, and architecture/frontend tooling entries; replaced the placeholder README with project setup and verification notes.
 - Landing page refreshed with a responsive editorial hero inspired by the supplied reference; sign-in and registration remain prominent, and prototype navigation and timeline preview are retained below it.
 - Sign-in and registration use the same editorial visual style, while verification and recovery retain the standard auth layout.
+- Unit 03 verification: TypeScript check, 42 frontend tests, 24 Laravel tests (188 assertions), production build, and the browser client-to-provider request journey pass.

@@ -29,12 +29,14 @@ function NavigationLinks({
     currentUrl: string;
     onNavigate?: () => void;
 }) {
+    const currentPath = new URL(currentUrl, 'http://quotveir.test').pathname;
+
     return (
         <nav aria-label="Workspace" className="flex flex-col gap-1">
             {items.map((item) => {
                 const isActive =
-                    currentUrl === item.href ||
-                    currentUrl.startsWith(`${item.href}/`);
+                    currentPath === item.href ||
+                    currentPath.startsWith(`${item.href}/`);
 
                 return (
                     <Link

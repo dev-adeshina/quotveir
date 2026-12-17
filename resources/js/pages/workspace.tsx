@@ -1,5 +1,6 @@
 import { WorkspacePlaceholder } from '@/layouts/AppLayout';
 import ProjectTimeline from '@/pages/project-timeline';
+import ServiceRequests from '@/pages/prototype/service-requests';
 
 interface WorkspacePageProps {
     eyebrow: string;
@@ -9,22 +10,6 @@ interface WorkspacePageProps {
 }
 
 const workspacePages: Record<string, WorkspacePageProps> = {
-    'client-requests': {
-        eyebrow: 'Client workspace',
-        title: 'Service requests',
-        description:
-            'Reserved for the client invitation journey in a later unit.',
-        items: [
-            {
-                label: 'Invite a provider',
-                detail: 'Empty and populated states arrive with Unit 03.',
-            },
-            {
-                label: 'One request at a time',
-                detail: 'Each request targets a quote or invoice.',
-            },
-        ],
-    },
     'client-quotations': {
         eyebrow: 'Client workspace',
         title: 'Quotations',
@@ -84,21 +69,6 @@ const workspacePages: Record<string, WorkspacePageProps> = {
             {
                 label: 'No delivery services',
                 detail: 'Email and WebSocket delivery arrive later.',
-            },
-        ],
-    },
-    'provider-requests': {
-        eyebrow: 'Provider workspace',
-        title: 'Incoming service requests',
-        description: 'Reserved for client-to-provider request presentation.',
-        items: [
-            {
-                label: 'No approval workflow',
-                detail: 'Requests are listed only in later UI work.',
-            },
-            {
-                label: 'Client-created',
-                detail: 'A mock request can appear in the provider view.',
             },
         ],
     },
@@ -167,6 +137,14 @@ const workspacePages: Record<string, WorkspacePageProps> = {
 };
 
 export default function Workspace({ pageKey }: { pageKey: string }) {
+    if (pageKey === 'client-requests') {
+        return <ServiceRequests role="client" />;
+    }
+
+    if (pageKey === 'provider-requests') {
+        return <ServiceRequests role="provider" />;
+    }
+
     if (pageKey === 'client-projects' || pageKey === 'provider-projects') {
         return (
             <ProjectTimeline

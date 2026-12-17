@@ -1,3 +1,6 @@
+import { requests as clientRequests } from '@/routes/client';
+import { requests as providerRequests } from '@/routes/provider';
+
 /**
  * Isolated mock data for the UI prototype. No backend, persistence, or auth.
  * State is intentionally local to the browser session and resets on reload.
@@ -42,6 +45,9 @@ export interface MockServiceRequest {
     client: string;
     status: 'New' | 'Quoted';
     createdAt: string;
+    providerEmail: string;
+    requestedDocument: 'Quotation' | 'Invoice';
+    description: string;
 }
 
 export interface MockProject {
@@ -130,13 +136,17 @@ export const mockInvoices: MockInvoice[] = [
     },
 ];
 
-export const mockServiceRequests: MockServiceRequest[] = [
+const initialMockServiceRequests: MockServiceRequest[] = [
     {
         id: 'SR-77',
         title: 'Brand identity refresh',
         client: 'Mosaic Works',
         status: 'New',
         createdAt: '2026-12-16',
+        providerEmail: 'avery@example.test',
+        requestedDocument: 'Quotation',
+        description:
+            'Refresh the existing brand identity and prepare usage guidelines.',
     },
     {
         id: 'SR-76',
@@ -144,8 +154,50 @@ export const mockServiceRequests: MockServiceRequest[] = [
         client: 'Northstar Studio',
         status: 'Quoted',
         createdAt: '2026-12-14',
+        providerEmail: 'avery@example.test',
+        requestedDocument: 'Invoice',
+        description:
+            'Build a responsive landing page for the service business.',
     },
 ];
+
+export const mockServiceRequests: MockServiceRequest[] = [
+    ...initialMockServiceRequests,
+];
+
+export function createMockServiceRequest(
+    request: Omit<MockServiceRequest, 'id' | 'status' | 'createdAt'>,
+): MockServiceRequest {
+    const highestId = mockServiceRequests.reduce((highest, current) => {
+        const numericId = Number(current.id.replace('SR-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+    const createdRequest: MockServiceRequest = {
+        ...request,
+        id: `SR-${highestId + 1}`,
+        status: 'New',
+        createdAt: new Date().toISOString().slice(0, 10),
+    };
+
+    mockServiceRequests.unshift(createdRequest);
+
+    return createdRequest;
+}
+
+export function getMockServiceRequest(
+    requestId: string,
+): MockServiceRequest | undefined {
+    return mockServiceRequests.find((request) => request.id === requestId);
+}
+
+export function resetMockServiceRequests(): void {
+    mockServiceRequests.splice(
+        0,
+        mockServiceRequests.length,
+        ...initialMockServiceRequests.map((request) => ({ ...request })),
+    );
+}
 
 export const mockProjects: MockProject[] = [
     {
@@ -247,7 +299,7 @@ export const clientNavigation: NavigationItem[] = [
     },
     {
         label: 'Service requests',
-        href: '/client/requests',
+        href: clientRequests.url(),
         description: 'Invite a provider and review your requests.',
     },
     {
@@ -285,7 +337,7 @@ export const providerNavigation: NavigationItem[] = [
     },
     {
         label: 'Incoming requests',
-        href: '/provider/requests',
+        href: providerRequests.url(),
         description: 'Service requests from clients.',
     },
     {
