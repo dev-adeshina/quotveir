@@ -37,7 +37,7 @@ return [
 
         'database' => [
             'driver' => 'database',
-            'connection' => env('DB_QUEUE_CONNECTION'),
+            'connection' => env('DB_QUEUE_CONNECTION') ?: null,
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
@@ -93,6 +93,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Queue Worker Configuration
+    |--------------------------------------------------------------------------
+    |
+    | These values provide environment-driven defaults for the application's
+    | queue:work command. Explicit command-line options still take precedence
+    | when a worker needs a one-off override.
+    |
+    */
+
+    'worker' => [
+        'name' => env('QUEUE_WORKER_NAME', 'default'),
+        'tries' => (int) env('QUEUE_WORKER_TRIES', 3),
+        'backoff' => env('QUEUE_WORKER_BACKOFF', '10,30'),
+        'timeout' => (int) env('QUEUE_WORKER_TIMEOUT', 60),
+        'sleep' => (int) env('QUEUE_WORKER_SLEEP', 3),
+        'max_jobs' => (int) env('QUEUE_WORKER_MAX_JOBS', 0),
+        'max_time' => (int) env('QUEUE_WORKER_MAX_TIME', 0),
+        'memory' => env('QUEUE_WORKER_MEMORY', 128),
+        'rest' => (int) env('QUEUE_WORKER_REST', 0),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Job Batching
     |--------------------------------------------------------------------------
     |
@@ -122,8 +145,8 @@ return [
 
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'sqlite'),
-        'table' => 'failed_jobs',
+        'database' => env('QUEUE_FAILED_CONNECTION') ?: env('DB_CONNECTION', 'mysql'),
+        'table' => env('QUEUE_FAILED_TABLE', 'failed_jobs'),
     ],
 
 ];

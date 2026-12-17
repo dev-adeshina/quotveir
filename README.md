@@ -44,6 +44,18 @@ database; it reverses the most recently applied migration.
 Feature tests use an isolated in-memory SQLite database configured in
 `phpunit.xml`; they do not use the local MySQL database.
 
+## Queue workers
+
+Queues use Laravel's database queue connection and the baseline `jobs`,
+`job_batches`, and `failed_jobs` tables. Worker defaults are environment-driven
+through `config/queue.php` and the `QUEUE_WORKER_*` variables in `.env.example`;
+explicit `php artisan queue:work` options override those defaults.
+
+Run a worker during development with `php artisan queue:work`. On the VPS,
+supervise `php artisan queue:work`, restart workers during deployment with
+`php artisan queue:restart`, inspect failed jobs with `php artisan queue:failed`,
+and requeue them with `php artisan queue:retry <uuid>`.
+
 Run the available checks before submitting changes:
 
 ```bash
