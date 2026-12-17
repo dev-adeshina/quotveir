@@ -17,14 +17,32 @@ available in [context/](context/).
 
 ## Local development
 
-Install the PHP and JavaScript dependencies, then start the application and Vite development server:
+Create a local MySQL database, copy `.env.example` to `.env`, and set the
+database username and password for your MySQL installation. Then install the
+dependencies, generate an application key, and run the migrations:
 
 ```bash
+mysql -u root -p -e "CREATE DATABASE quotveir CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cp .env.example .env
 composer install
 npm install
+php artisan key:generate
+php artisan migrate
+```
+
+Start the application and Vite development server:
+
+```bash
 php artisan serve
 npm run dev
 ```
+
+Check migration state with `php artisan migrate:status`. To verify rollback,
+use `php artisan migrate:rollback --step=1` only against a disposable local
+database; it reverses the most recently applied migration.
+
+Feature tests use an isolated in-memory SQLite database configured in
+`phpunit.xml`; they do not use the local MySQL database.
 
 Run the available checks before submitting changes:
 
