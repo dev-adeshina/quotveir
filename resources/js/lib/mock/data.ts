@@ -47,6 +47,9 @@ export interface MockQuote {
     paymentTerms: string;
     invoiceTriggers: string[];
     paymentDependencies: string[];
+    requestId?: string;
+    acceptedAt?: string;
+    projectId?: string;
     sentAt?: string;
     previousVersionId?: string;
     replacedBy?: string;
@@ -81,17 +84,29 @@ export interface MockInvoice {
     dueAt: string;
     paymentTerms: string;
     trigger: string | null;
+    projectId?: string;
+    requestId?: string;
+    paymentProof?: MockPaymentProof;
+}
+
+export interface MockPaymentProof {
+    externalReference: string;
+    description: string;
+    submittedAt: string;
+    verifiedAt?: string;
 }
 
 export interface MockServiceRequest {
     id: string;
     title: string;
     client: string;
-    status: 'New' | 'Quoted';
+    status: 'New' | 'Quoted' | 'Invoiced';
     createdAt: string;
     providerEmail: string;
     requestedDocument: 'Quotation' | 'Invoice';
     description: string;
+    quotationId?: string;
+    invoiceId?: string;
 }
 
 export interface MockProject {
@@ -424,6 +439,28 @@ export function markMockQuoteSent(
     quote.status = 'Sent';
     quote.sentAt = sentAt;
 
+    if (quote.requestId) {
+        attachMockQuotationToRequest(quote.requestId, quote.id);
+    }
+
+    return quote;
+}
+
+export function markMockQuoteAccepted(
+    quoteId: string,
+    projectId: string,
+    acceptedAt: string,
+): MockQuote | undefined {
+    const quote = getMockQuote(quoteId);
+
+    if (!quote || quote.status !== 'Sent') {
+        return undefined;
+    }
+
+    quote.status = 'Accepted';
+    quote.acceptedAt = acceptedAt;
+    quote.projectId = projectId;
+
     return quote;
 }
 
@@ -464,7 +501,12 @@ export function resetMockInvoices(): void {
     mockInvoices.splice(
         0,
         mockInvoices.length,
-        ...initialMockInvoices.map((invoice) => ({ ...invoice })),
+        ...initialMockInvoices.map((invoice) => ({
+            ...invoice,
+            paymentProof: invoice.paymentProof
+                ? { ...invoice.paymentProof }
+                : undefined,
+        })),
     );
 }
 
@@ -493,6 +535,78 @@ export function createMockInvoice(
     return createdInvoice;
 }
 
+export function markMockInvoiceSent(
+    invoiceId: string,
+    role: Role,
+): MockInvoice | undefined {
+    const invoice = getMockInvoice(invoiceId);
+
+    if (role !== 'provider' || !invoice || invoice.status !== 'Draft') {
+        return undefined;
+    }
+
+    invoice.status = 'Sent';
+
+    if (invoice.requestId) {
+        attachMockInvoiceToRequest(invoice.requestId, invoice.id);
+    }
+
+    return invoice;
+}
+
+export function submitMockInvoicePaymentProof(
+    invoiceId: string,
+    role: Role,
+    externalReference: string,
+    description: string,
+    submittedAt: string,
+): MockInvoice | undefined {
+    const invoice = getMockInvoice(invoiceId);
+    const normalizedReference = externalReference.trim();
+    const normalizedDescription = description.trim();
+
+    if (
+        role !== 'client' ||
+        !invoice ||
+        invoice.status !== 'Sent' ||
+        !normalizedReference ||
+        !normalizedDescription
+    ) {
+        return undefined;
+    }
+
+    invoice.paymentProof = {
+        externalReference: normalizedReference,
+        description: normalizedDescription,
+        submittedAt,
+    };
+    invoice.status = 'Payment submitted';
+
+    return invoice;
+}
+
+export function verifyMockInvoicePayment(
+    invoiceId: string,
+    role: Role,
+    verifiedAt: string,
+): MockInvoice | undefined {
+    const invoice = getMockInvoice(invoiceId);
+
+    if (
+        role !== 'provider' ||
+        !invoice ||
+        invoice.status !== 'Payment submitted' ||
+        !invoice.paymentProof
+    ) {
+        return undefined;
+    }
+
+    invoice.paymentProof.verifiedAt = verifiedAt;
+    invoice.status = 'Verified';
+
+    return invoice;
+}
+
 const initialMockServiceRequests: MockServiceRequest[] = [
     {
         id: 'SR-77',
@@ -509,7 +623,7 @@ const initialMockServiceRequests: MockServiceRequest[] = [
         id: 'SR-76',
         title: 'Landing page build',
         client: 'Northstar Studio',
-        status: 'Quoted',
+        status: 'New',
         createdAt: '2026-12-14',
         providerEmail: 'avery@example.test',
         requestedDocument: 'Invoice',
@@ -546,6 +660,38 @@ export function getMockServiceRequest(
     requestId: string,
 ): MockServiceRequest | undefined {
     return mockServiceRequests.find((request) => request.id === requestId);
+}
+
+export function attachMockQuotationToRequest(
+    requestId: string,
+    quoteId: string,
+): MockServiceRequest | undefined {
+    const request = getMockServiceRequest(requestId);
+
+    if (!request || request.requestedDocument !== 'Quotation') {
+        return undefined;
+    }
+
+    request.status = 'Quoted';
+    request.quotationId = quoteId;
+
+    return request;
+}
+
+export function attachMockInvoiceToRequest(
+    requestId: string,
+    invoiceId: string,
+): MockServiceRequest | undefined {
+    const request = getMockServiceRequest(requestId);
+
+    if (!request || request.requestedDocument !== 'Invoice') {
+        return undefined;
+    }
+
+    request.status = 'Invoiced';
+    request.invoiceId = invoiceId;
+
+    return request;
 }
 
 export function resetMockServiceRequests(): void {

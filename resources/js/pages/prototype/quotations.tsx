@@ -15,6 +15,7 @@ import {
 import {
     createMockQuote,
     getMockQuote,
+    getMockServiceRequest,
     markMockQuoteSent,
     mockQuotes,
     replaceMockQuote,
@@ -22,9 +23,17 @@ import {
     type MockQuote,
     type MockQuoteExpense,
     type MockQuoteRate,
+    type MockServiceRequest,
 } from '@/lib/mock/data';
+import {
+    acceptMockQuoteAndCreateProject,
+    addMockWorkspaceNotification,
+} from '@/lib/mock/project-workspace';
 import { quotations as clientQuotations } from '@/routes/client';
+import { projects as clientProjects } from '@/routes/client';
 import { quotations as providerQuotations } from '@/routes/provider';
+import { requests as clientRequests } from '@/routes/client';
+import { requests as providerRequests } from '@/routes/provider';
 
 type QuotationRole = 'client' | 'provider';
 type QuotationView =
@@ -49,6 +58,7 @@ type QuotationErrorKey =
 type QuotationErrors = Partial<Record<QuotationErrorKey, string>>;
 type QuotationQuery = {
     document?: string;
+    request?: string;
     view?: string;
 };
 
@@ -72,9 +82,18 @@ function getQuotationUrl(role: QuotationRole, query?: QuotationQuery): string {
         : providerQuotations.url(options);
 }
 
+function getRequestUrl(role: QuotationRole, requestId: string): string {
+    const options = { query: { request: requestId } };
+
+    return role === 'client'
+        ? clientRequests.url(options)
+        : providerRequests.url(options);
+}
+
 function getQuotationQuery(url: string): {
     view: QuotationView;
     documentId: string | null;
+    requestId: string | null;
 } {
     const search = new URLSearchParams(url.split('?')[1] ?? '');
     const documentId = search.get('document');
@@ -92,16 +111,17 @@ function getQuotationQuery(url: string): {
     return {
         view,
         documentId,
+        requestId: search.get('request'),
     };
 }
 
-function emptyQuotationFields(): QuotationFields {
+function emptyQuotationFields(request?: MockServiceRequest): QuotationFields {
     return {
-        client: '',
+        client: request?.client ?? '',
         amount: '0.00',
         currency: 'USD',
         expiresAt: '',
-        serviceDescription: '',
+        serviceDescription: request?.description ?? '',
         scope: '',
         exclusions: '',
         assumptions: '',
@@ -120,6 +140,8 @@ function emptyQuotationFields(): QuotationFields {
         paymentTerms: '',
         invoiceTriggers: ['On quotation acceptance'],
         paymentDependencies: ['No payment dependency'],
+        requestId:
+            request?.requestedDocument === 'Quotation' ? request.id : undefined,
     };
 }
 
@@ -213,7 +235,9 @@ function createRowId<T extends { id: string }>(
 
 function QuotationList({ role }: { role: QuotationRole }) {
     const isProvider = role === 'provider';
-    const visibleQuotes = mockQuotes;
+    const visibleQuotes = isProvider
+        ? mockQuotes
+        : mockQuotes.filter((quote) => quote.status !== 'Draft');
 
     return (
         <AppLayout
@@ -317,9 +341,16 @@ function QuotationList({ role }: { role: QuotationRole }) {
     );
 }
 
-function QuotationEditor({ quote }: { quote?: MockQuote }) {
+function QuotationEditor({
+    quote,
+    requestId,
+}: {
+    quote?: MockQuote;
+    requestId?: string | null;
+}) {
+    const request = requestId ? getMockServiceRequest(requestId) : undefined;
     const [fields, setFields] = useState<QuotationFields>(() =>
-        quote ? quotationToFields(quote) : emptyQuotationFields(),
+        quote ? quotationToFields(quote) : emptyQuotationFields(request),
     );
     const [errors, setErrors] = useState<QuotationErrors>({});
 
@@ -433,6 +464,14 @@ function QuotationEditor({ quote }: { quote?: MockQuote }) {
                 >
                     ← Back to quotations
                 </Link>
+                {request && (
+                    <Link
+                        href={getRequestUrl('provider', request.id)}
+                        className="inline-flex text-sm font-medium text-brand-cobalt hover:underline"
+                    >
+                        ← Back to request {request.id}
+                    </Link>
+                )}
                 <form
                     onSubmit={submitDraft}
                     noValidate
@@ -854,33 +893,69 @@ function QuotationDocument({
     quote: MockQuote;
     view: Exclude<QuotationView, 'list' | 'create' | 'edit'>;
 }) {
+    const [actionError, setActionError] = useState('');
     const isGuest = view === 'guest';
     const isProvider = role === 'provider' && !isGuest;
     const isPreview = view === 'preview';
     const total = calculateQuotationTotal(quote);
 
     function markAsSent() {
-        const sentQuote = markMockQuoteSent(
+        const sentAt = new Date().toISOString().slice(0, 10);
+        const sentQuote = markMockQuoteSent(quote.id, sentAt);
+
+        if (!sentQuote) {
+            setActionError('Only a draft quotation can be marked as sent.');
+
+            return;
+        }
+
+        addMockWorkspaceNotification({
+            recipientRole: 'client',
+            title: 'Quotation ready for review',
+            body: `${sentQuote.client} has a new quotation to review.`,
+            createdAt: sentAt,
+            quoteId: sentQuote.id,
+            requestId: sentQuote.requestId,
+            destination: 'quotation',
+        });
+        router.visit(getQuotationUrl(role, { document: quote.id }));
+    }
+
+    function acceptQuotation() {
+        setActionError('');
+
+        const project = acceptMockQuoteAndCreateProject(
+            role,
             quote.id,
             new Date().toISOString().slice(0, 10),
         );
 
-        if (sentQuote) {
-            router.visit(getQuotationUrl(role, { document: quote.id }));
+        if (!project) {
+            setActionError(
+                'This quotation can no longer be accepted in the current mock session.',
+            );
+
+            return;
         }
+
+        router.visit(clientProjects.url({ query: { project: project.id } }));
     }
 
     function createReplacement() {
         const replacement = replaceMockQuote(quote.id);
 
-        if (replacement) {
-            router.visit(
-                getQuotationUrl('provider', {
-                    document: replacement.id,
-                    view: 'edit',
-                }),
-            );
+        if (!replacement) {
+            setActionError('This quotation can no longer be replaced.');
+
+            return;
         }
+
+        router.visit(
+            getQuotationUrl('provider', {
+                document: replacement.id,
+                view: 'edit',
+            }),
+        );
     }
 
     const content = (
@@ -902,8 +977,31 @@ function QuotationDocument({
                     {quote.sentAt && (
                         <Detail label="Sent date">{quote.sentAt}</Detail>
                     )}
+                    {quote.acceptedAt && (
+                        <Detail label="Accepted date">
+                            {quote.acceptedAt}
+                        </Detail>
+                    )}
                     <Detail label="Estimated duration">{quote.duration}</Detail>
                 </div>
+                {quote.requestId && (
+                    <Link
+                        href={getRequestUrl(role, quote.requestId)}
+                        className="text-sm font-medium text-brand-cobalt hover:underline"
+                    >
+                        Related request {quote.requestId}
+                    </Link>
+                )}
+                {quote.projectId && (
+                    <Link
+                        href={clientProjects.url({
+                            query: { project: quote.projectId },
+                        })}
+                        className="text-sm font-medium text-brand-cobalt hover:underline"
+                    >
+                        Open created project
+                    </Link>
+                )}
                 <DocumentSection title="Scope">
                     {quote.scope || 'No scope details provided.'}
                 </DocumentSection>
@@ -1132,6 +1230,11 @@ function QuotationDocument({
                     </PrototypeNotice>
                 )}
                 {content}
+                {actionError && (
+                    <p role="alert" className="text-sm text-status-danger">
+                        {actionError}
+                    </p>
+                )}
                 {isProvider && quote.status === 'Draft' && isPreview && (
                     <button
                         type="button"
@@ -1150,6 +1253,18 @@ function QuotationDocument({
                         Create linked replacement draft
                     </button>
                 )}
+                {role === 'client' &&
+                    !isGuest &&
+                    !isPreview &&
+                    quote.status === 'Sent' && (
+                        <button
+                            type="button"
+                            onClick={acceptQuotation}
+                            className="justify-self-start rounded-md bg-brand-cobalt px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-cobalt-hover"
+                        >
+                            Accept quotation and create project
+                        </button>
+                    )}
             </div>
         </AppLayout>
     );
@@ -1157,11 +1272,11 @@ function QuotationDocument({
 
 function QuotationWorkspace({ role }: { role: QuotationRole }) {
     const { url } = usePage();
-    const { view, documentId } = getQuotationQuery(url);
+    const { view, documentId, requestId } = getQuotationQuery(url);
     const quote = documentId ? getMockQuote(documentId) : undefined;
 
     if (role === 'provider' && view === 'create') {
-        return <QuotationEditor />;
+        return <QuotationEditor requestId={requestId} />;
     }
 
     if (role === 'provider' && view === 'edit' && quote?.status === 'Draft') {
@@ -1169,7 +1284,7 @@ function QuotationWorkspace({ role }: { role: QuotationRole }) {
     }
 
     if (documentId) {
-        if (!quote) {
+        if (!quote || (role === 'client' && quote.status === 'Draft')) {
             return <MissingQuotation role={role} view={view} />;
         }
 
@@ -1445,6 +1560,7 @@ function quotationToFields(quote: MockQuote): QuotationFields {
         paymentTerms: quote.paymentTerms,
         invoiceTriggers: [...quote.invoiceTriggers],
         paymentDependencies: [...quote.paymentDependencies],
+        requestId: quote.requestId,
     };
 }
 

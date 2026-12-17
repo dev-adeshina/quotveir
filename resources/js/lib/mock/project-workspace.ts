@@ -1,6 +1,12 @@
-import type { Role } from '@/lib/mock/data';
+import {
+    attachMockQuotationToRequest,
+    getMockQuote,
+    markMockQuoteAccepted,
+    type Role,
+} from '@/lib/mock/data';
 
 export type ProjectMilestoneStatus =
+    | 'Planned'
     | 'In review'
     | 'Changes requested'
     | 'Paused'
@@ -51,6 +57,7 @@ export interface ProjectWorkspaceRecord {
     provider: string;
     status: 'Active' | 'Paused';
     description: string;
+    sourceQuoteId?: string;
     milestones: ProjectMilestone[];
 }
 
@@ -65,8 +72,11 @@ export interface ProjectWorkspaceNotification {
     body: string;
     createdAt: string;
     read: boolean;
-    projectId: string;
-    destination: 'project' | 'chat';
+    projectId?: string;
+    requestId?: string;
+    quoteId?: string;
+    invoiceId?: string;
+    destination: 'request' | 'quotation' | 'project' | 'invoice' | 'chat';
 }
 
 const initialProjectWorkspaces: ProjectWorkspaceRecord[] = [
@@ -340,6 +350,190 @@ export const mockProjectNotifications = initialNotifications.map(
     (notification) => ({ ...notification }),
 );
 
+export function addMockWorkspaceNotification(
+    notification: Omit<ProjectWorkspaceNotification, 'id' | 'read'>,
+): ProjectWorkspaceNotification {
+    const highestId = mockProjectNotifications.reduce((highest, current) => {
+        const numericId = Number(current.id.replace('NT-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+    const createdNotification: ProjectWorkspaceNotification = {
+        ...notification,
+        id: `NT-${highestId + 1}`,
+        read: false,
+    };
+
+    mockProjectNotifications.unshift(createdNotification);
+
+    return createdNotification;
+}
+
+function projectForMilestone(
+    milestoneId: string,
+): ProjectWorkspaceRecord | undefined {
+    return mockProjectWorkspaces.find((project) =>
+        project.milestones.some((milestone) => milestone.id === milestoneId),
+    );
+}
+
+function nextProjectId(): string {
+    const highestId = mockProjectWorkspaces.reduce((highest, project) => {
+        const numericId = Number(project.id.replace('PRJ-', ''));
+
+        return Number.isNaN(numericId) ? highest : Math.max(highest, numericId);
+    }, 0);
+
+    return `PRJ-${highestId + 1}`;
+}
+
+function getKickoffDueAt(acceptedAt: string): string {
+    const dueAt = new Date(`${acceptedAt.slice(0, 10)}T00:00:00.000Z`);
+
+    dueAt.setUTCDate(dueAt.getUTCDate() + 7);
+
+    return dueAt.toISOString().slice(0, 10);
+}
+
+function isValidAcceptanceDate(acceptedAt: string, expiresAt: string): boolean {
+    const acceptanceDate = acceptedAt.slice(0, 10);
+    const parsedDate = new Date(`${acceptanceDate}T00:00:00.000Z`);
+
+    return (
+        /^\d{4}-\d{2}-\d{2}$/.test(acceptanceDate) &&
+        !Number.isNaN(parsedDate.getTime()) &&
+        parsedDate.toISOString().slice(0, 10) === acceptanceDate &&
+        acceptanceDate <= expiresAt
+    );
+}
+
+export function acceptMockQuoteAndCreateProject(
+    role: Role,
+    quoteId: string,
+    acceptedAt: string,
+): ProjectWorkspaceRecord | undefined {
+    const quote = getMockQuote(quoteId);
+
+    if (
+        role !== 'client' ||
+        !quote ||
+        quote.status !== 'Sent' ||
+        !isValidAcceptanceDate(acceptedAt, quote.expiresAt) ||
+        mockProjectWorkspaces.some(
+            (project) => project.sourceQuoteId === quote.id,
+        )
+    ) {
+        return undefined;
+    }
+
+    const projectId = nextProjectId();
+    const project: ProjectWorkspaceRecord = {
+        id: projectId,
+        name: quote.serviceDescription,
+        client: quote.client,
+        provider: 'Avery Morgan',
+        status: 'Active',
+        description: quote.scope || quote.serviceDescription,
+        sourceQuoteId: quote.id,
+        milestones: [
+            {
+                id: `MS-${projectId.replace('PRJ-', '')}-1`,
+                title: 'Project kickoff',
+                description:
+                    'Review the accepted quotation and agree on the first delivery checkpoint.',
+                status: 'Planned',
+                dueAt: getKickoffDueAt(acceptedAt),
+                checklist: [
+                    'Confirm the project goals',
+                    'Agree on the first milestone',
+                ],
+                links: [],
+                assets: [],
+                activities: [],
+            },
+        ],
+    };
+    const acceptedQuote = markMockQuoteAccepted(
+        quote.id,
+        project.id,
+        acceptedAt,
+    );
+
+    if (!acceptedQuote) {
+        return undefined;
+    }
+
+    mockProjectWorkspaces.unshift(project);
+
+    if (quote.requestId) {
+        attachMockQuotationToRequest(quote.requestId, quote.id);
+    }
+
+    addMockWorkspaceNotification({
+        recipientRole: 'provider',
+        title: 'Quotation accepted',
+        body: `${quote.client} accepted quotation ${quote.id}.`,
+        createdAt: acceptedAt,
+        projectId: project.id,
+        quoteId: quote.id,
+        destination: 'project',
+    });
+    addMockWorkspaceNotification({
+        recipientRole: 'client',
+        title: 'Project workspace created',
+        body: `${project.name} is ready in your project workspace.`,
+        createdAt: acceptedAt,
+        projectId: project.id,
+        quoteId: quote.id,
+        destination: 'project',
+    });
+
+    return project;
+}
+
+export function updateMockProjectPaymentProofStatus(
+    invoiceId: string,
+    proofStatus: PaymentProofStatus,
+): void {
+    for (const project of mockProjectWorkspaces) {
+        for (const milestone of project.milestones) {
+            if (milestone.paymentDependency?.invoiceId === invoiceId) {
+                milestone.paymentDependency.proofStatus = proofStatus;
+                milestone.paymentDependency.description =
+                    proofStatus === 'Verified'
+                        ? `Payment proof for ${invoiceId} was verified manually. The milestone will not advance automatically.`
+                        : proofStatus === 'Proof submitted'
+                          ? `Payment proof for ${invoiceId} is awaiting manual provider review.`
+                          : `Payment proof for ${invoiceId} has not been submitted.`;
+            }
+        }
+    }
+}
+
+export function linkMockInvoiceToProject(
+    projectId: string,
+    invoiceId: string,
+): ProjectMilestone | undefined {
+    const project = getMockProjectWorkspace(projectId);
+    const milestone = project?.milestones.find(
+        (candidate) => !candidate.paymentDependency,
+    );
+
+    if (!milestone) {
+        return undefined;
+    }
+
+    milestone.paymentDependency = {
+        invoiceId,
+        description:
+            `Payment proof for ${invoiceId} must be reviewed manually. ` +
+            'Verification does not automatically advance this milestone.',
+        proofStatus: 'Not submitted',
+    };
+
+    return milestone;
+}
+
 export function getMockProjectWorkspace(
     projectId: string,
 ): ProjectWorkspaceRecord | undefined {
@@ -376,7 +570,11 @@ export function publishMockMilestoneUpdate(
     if (
         role !== 'provider' ||
         !milestone ||
-        !['In review', 'Changes requested'].includes(milestone.status) ||
+        !['Planned', 'In review', 'Changes requested'].includes(
+            milestone.status,
+        ) ||
+        (milestone.paymentDependency &&
+            milestone.paymentDependency.proofStatus !== 'Verified') ||
         message.length === 0 ||
         message.length > 2000
     ) {
@@ -394,6 +592,19 @@ export function publishMockMilestoneUpdate(
     milestone.submittedAt = submittedAt;
     milestone.reviewDueAt = getProjectReviewDeadline(submittedAt);
 
+    const project = projectForMilestone(milestone.id);
+
+    if (project) {
+        addMockWorkspaceNotification({
+            recipientRole: 'client',
+            title: 'Milestone in review',
+            body: `${milestone.title} is awaiting your review.`,
+            createdAt: submittedAt,
+            projectId: project.id,
+            destination: 'project',
+        });
+    }
+
     return milestone;
 }
 
@@ -408,6 +619,19 @@ export function approveMockMilestone(
     }
 
     milestone.status = 'Completed';
+
+    const project = projectForMilestone(milestone.id);
+
+    if (project) {
+        addMockWorkspaceNotification({
+            recipientRole: 'provider',
+            title: 'Milestone approved',
+            body: `${milestone.title} was approved by ${project.client}.`,
+            createdAt: new Date().toISOString(),
+            projectId: project.id,
+            destination: 'project',
+        });
+    }
 
     return milestone;
 }
@@ -439,6 +663,19 @@ export function requestMockMilestoneChanges(
         createdAt: requestedAt,
     });
     milestone.status = 'Changes requested';
+
+    const project = projectForMilestone(milestone.id);
+
+    if (project) {
+        addMockWorkspaceNotification({
+            recipientRole: 'provider',
+            title: 'Milestone changes requested',
+            body: `${project.client} requested changes to ${milestone.title}.`,
+            createdAt: requestedAt,
+            projectId: project.id,
+            destination: 'project',
+        });
+    }
 
     return milestone;
 }
@@ -474,6 +711,15 @@ export function sendMockProjectMessage(
     };
 
     mockProjectMessages.push(createdMessage);
+
+    addMockWorkspaceNotification({
+        recipientRole: role === 'provider' ? 'client' : 'provider',
+        title: 'New project message',
+        body: `${createdMessage.author} sent a message in ${project.name}.`,
+        createdAt: sentAt,
+        projectId: project.id,
+        destination: 'chat',
+    });
 
     return createdMessage;
 }

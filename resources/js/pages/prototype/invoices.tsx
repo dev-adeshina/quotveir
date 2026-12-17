@@ -12,17 +12,33 @@ import {
 } from '@/lib/mock/document-amounts';
 import {
     createMockInvoice,
+    getMockServiceRequest,
     getMockInvoice,
+    markMockInvoiceSent,
     mockInvoices,
-    mockProjects,
+    submitMockInvoicePaymentProof,
+    verifyMockInvoicePayment,
     type MockInvoice,
 } from '@/lib/mock/data';
+import {
+    addMockWorkspaceNotification,
+    getMockProjectWorkspace,
+    linkMockInvoiceToProject,
+    mockProjectWorkspaces,
+    updateMockProjectPaymentProofStatus,
+} from '@/lib/mock/project-workspace';
 import { invoices as clientInvoices } from '@/routes/client';
+import { projects as clientProjects } from '@/routes/client';
+import { requests as clientRequests } from '@/routes/client';
 import { invoices as providerInvoices } from '@/routes/provider';
+import { projects as providerProjects } from '@/routes/provider';
+import { requests as providerRequests } from '@/routes/provider';
 
 type InvoiceRole = 'client' | 'provider';
 type InvoiceQuery = {
     document?: string;
+    project?: string;
+    request?: string;
     view?: string;
 };
 type InvoiceView = 'list' | 'create' | 'detail' | 'guest';
@@ -49,9 +65,27 @@ function getInvoiceUrl(role: InvoiceRole, query?: InvoiceQuery): string {
         : providerInvoices.url(options);
 }
 
+function getProjectUrl(role: InvoiceRole, projectId: string): string {
+    const options = { query: { project: projectId } };
+
+    return role === 'client'
+        ? clientProjects.url(options)
+        : providerProjects.url(options);
+}
+
+function getRequestUrl(role: InvoiceRole, requestId: string): string {
+    const options = { query: { request: requestId } };
+
+    return role === 'client'
+        ? clientRequests.url(options)
+        : providerRequests.url(options);
+}
+
 function getInvoiceQuery(url: string): {
     view: InvoiceView;
     documentId: string | null;
+    projectId: string | null;
+    requestId: string | null;
 } {
     const search = new URLSearchParams(url.split('?')[1] ?? '');
     const documentId = search.get('document');
@@ -64,17 +98,31 @@ function getInvoiceQuery(url: string): {
         view = 'guest';
     }
 
-    return { view, documentId };
+    return {
+        view,
+        documentId,
+        projectId: search.get('project'),
+        requestId: search.get('request'),
+    };
 }
 
-function emptyInvoiceFields(): InvoiceFields {
+function emptyInvoiceFields(
+    projectId?: string | null,
+    requestId?: string | null,
+): InvoiceFields {
+    const project = projectId ? getMockProjectWorkspace(projectId) : undefined;
+    const request = requestId ? getMockServiceRequest(requestId) : undefined;
+
     return {
-        client: '',
+        client: project?.client ?? request?.client ?? '',
         amount: '0.00',
         currency: 'USD',
-        invoiceType: 'Standalone',
-        projectName: null,
-        serviceDescription: '',
+        invoiceType: project ? 'Project' : 'Standalone',
+        projectName: project?.name ?? null,
+        projectId: project?.id,
+        requestId:
+            request?.requestedDocument === 'Invoice' ? request.id : undefined,
+        serviceDescription: request?.description ?? project?.description ?? '',
         subtotal: '',
         taxAmount: '0.00',
         dueAt: '',
@@ -134,6 +182,9 @@ function isValidCalendarDate(value: string): boolean {
 
 function InvoiceList({ role }: { role: InvoiceRole }) {
     const isProvider = role === 'provider';
+    const visibleInvoices = isProvider
+        ? mockInvoices
+        : mockInvoices.filter((invoice) => invoice.status !== 'Draft');
 
     return (
         <AppLayout
@@ -160,7 +211,7 @@ function InvoiceList({ role }: { role: InvoiceRole }) {
                     description="Invoices are service-only and use one currency each."
                 />
                 <CardBody>
-                    {mockInvoices.length === 0 ? (
+                    {visibleInvoices.length === 0 ? (
                         <div
                             role="status"
                             className="rounded-lg border border-dashed border-border-strong bg-surface-subtle p-6"
@@ -174,7 +225,7 @@ function InvoiceList({ role }: { role: InvoiceRole }) {
                         </div>
                     ) : (
                         <ul aria-label="Invoice list" className="grid gap-3">
-                            {mockInvoices.map((invoice) => (
+                            {visibleInvoices.map((invoice) => (
                                 <li
                                     key={invoice.id}
                                     className="rounded-lg border border-border-default p-4"
@@ -225,15 +276,23 @@ function InvoiceList({ role }: { role: InvoiceRole }) {
                 </CardBody>
             </Card>
             <PrototypeNotice>
-                Payment actions and delivery are not available in this
-                prototype; no email, PDF, or magic link is generated.
+                Payment actions below are local mock transitions only. No email,
+                PDF, payment processing, or attachments are available.
             </PrototypeNotice>
         </AppLayout>
     );
 }
 
-function InvoiceEditor() {
-    const [fields, setFields] = useState<InvoiceFields>(emptyInvoiceFields);
+function InvoiceEditor({
+    projectId,
+    requestId,
+}: {
+    projectId?: string | null;
+    requestId?: string | null;
+}) {
+    const [fields, setFields] = useState<InvoiceFields>(() =>
+        emptyInvoiceFields(projectId, requestId),
+    );
     const [errors, setErrors] = useState<InvoiceErrors>({});
 
     function updateField<Key extends keyof InvoiceFields>(
@@ -248,7 +307,21 @@ function InvoiceEditor() {
             ...currentFields,
             invoiceType: type,
             projectName: type === 'Project' ? currentFields.projectName : null,
+            projectId: type === 'Project' ? currentFields.projectId : undefined,
             trigger: type === 'Project' ? currentFields.trigger : null,
+        }));
+    }
+
+    function selectProject(projectName: string) {
+        const project = mockProjectWorkspaces.find(
+            (candidate) => candidate.name === projectName,
+        );
+
+        setFields((currentFields) => ({
+            ...currentFields,
+            projectName: project?.name ?? null,
+            projectId: project?.id,
+            client: project?.client ?? currentFields.client,
         }));
     }
 
@@ -359,7 +432,7 @@ function InvoiceEditor() {
                                         error={errors.projectName}
                                         options={[
                                             ['', 'Choose a project'],
-                                            ...mockProjects.map(
+                                            ...mockProjectWorkspaces.map(
                                                 (project) =>
                                                     [
                                                         project.name,
@@ -367,12 +440,7 @@ function InvoiceEditor() {
                                                     ] as const,
                                             ),
                                         ]}
-                                        onChange={(value) =>
-                                            updateField(
-                                                'projectName',
-                                                value || null,
-                                            )
-                                        }
+                                        onChange={selectProject}
                                     />
                                     <SelectField
                                         id="invoice-trigger"
@@ -512,8 +580,9 @@ function InvoiceEditor() {
                                 </p>
                             </div>
                             <p className="text-xs leading-relaxed text-text-muted">
-                                Payments are external. No payment is initiated,
-                                recorded, or verified here.
+                                Creating an invoice does not initiate a payment.
+                                Payment proof submission and review are
+                                simulated locally after the invoice is sent.
                             </p>
                             <button
                                 type="submit"
@@ -538,6 +607,116 @@ function InvoiceDocument({
     invoice: MockInvoice;
     guest: boolean;
 }) {
+    const [externalReference, setExternalReference] = useState('');
+    const [proofDescription, setProofDescription] = useState('');
+    const [actionError, setActionError] = useState('');
+    const [feedback, setFeedback] = useState('');
+    const linkedProject =
+        (invoice.projectId
+            ? getMockProjectWorkspace(invoice.projectId)
+            : undefined) ??
+        mockProjectWorkspaces.find(
+            (project) => project.name === invoice.projectName,
+        );
+
+    function markAsSent() {
+        setActionError('');
+        const sentInvoice = markMockInvoiceSent(invoice.id, role);
+
+        if (!sentInvoice) {
+            setActionError('Only a draft invoice can be marked as sent.');
+
+            return;
+        }
+
+        if (sentInvoice.projectId) {
+            linkMockInvoiceToProject(sentInvoice.projectId, sentInvoice.id);
+        }
+
+        addMockWorkspaceNotification({
+            recipientRole: 'client',
+            title: 'Invoice ready for review',
+            body: `${sentInvoice.id} is ready for ${sentInvoice.client}.`,
+            createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            projectId: sentInvoice.projectId,
+            invoiceId: sentInvoice.id,
+            destination: 'invoice',
+        });
+        router.visit(getInvoiceUrl(role, { document: invoice.id }));
+    }
+
+    function submitPaymentProof(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        setActionError('');
+
+        const submittedAt = new Date()
+            .toISOString()
+            .slice(0, 16)
+            .replace('T', ' ');
+        const updatedInvoice = submitMockInvoicePaymentProof(
+            invoice.id,
+            role,
+            externalReference,
+            proofDescription,
+            submittedAt,
+        );
+
+        if (!updatedInvoice) {
+            setActionError(
+                'Enter an external payment reference and description for a sent invoice.',
+            );
+
+            return;
+        }
+
+        updateMockProjectPaymentProofStatus(invoice.id, 'Proof submitted');
+        addMockWorkspaceNotification({
+            recipientRole: 'provider',
+            title: 'Payment proof submitted',
+            body: `${updatedInvoice.id} has proof awaiting manual review.`,
+            createdAt: submittedAt,
+            projectId: updatedInvoice.projectId,
+            invoiceId: updatedInvoice.id,
+            destination: 'invoice',
+        });
+        setFeedback('Payment proof submitted in this mock journey.');
+        setExternalReference('');
+        setProofDescription('');
+    }
+
+    function verifyPaymentProof() {
+        setActionError('');
+        const verifiedAt = new Date()
+            .toISOString()
+            .slice(0, 16)
+            .replace('T', ' ');
+        const updatedInvoice = verifyMockInvoicePayment(
+            invoice.id,
+            role,
+            verifiedAt,
+        );
+
+        if (!updatedInvoice) {
+            setActionError(
+                'Only a submitted payment proof can be marked as verified by the provider.',
+            );
+
+            return;
+        }
+
+        updateMockProjectPaymentProofStatus(invoice.id, 'Verified');
+        addMockWorkspaceNotification({
+            recipientRole: 'client',
+            title: 'Payment proof reviewed',
+            body: `${updatedInvoice.id} was marked as verified in the prototype.`,
+            createdAt: verifiedAt,
+            projectId: updatedInvoice.projectId,
+            invoiceId: updatedInvoice.id,
+            destination: 'invoice',
+        });
+        setFeedback('Payment proof marked as verified in this mock journey.');
+    }
+
     const content = (
         <Card>
             <CardHeader
@@ -562,6 +741,21 @@ function InvoiceDocument({
                     {invoice.projectName && (
                         <Detail label="Project">{invoice.projectName}</Detail>
                     )}
+                    {invoice.paymentProof && (
+                        <>
+                            <Detail label="External payment reference">
+                                {invoice.paymentProof.externalReference}
+                            </Detail>
+                            <Detail label="Proof submitted">
+                                {invoice.paymentProof.submittedAt}
+                            </Detail>
+                            {invoice.paymentProof.verifiedAt && (
+                                <Detail label="Proof reviewed">
+                                    {invoice.paymentProof.verifiedAt}
+                                </Detail>
+                            )}
+                        </>
+                    )}
                     {invoice.trigger && (
                         <Detail label="Invoice trigger">
                             {invoice.trigger}
@@ -583,10 +777,17 @@ function InvoiceDocument({
                     {invoice.paymentTerms}
                 </DocumentSection>
                 <PrototypeNotice>
-                    The status above is sample mock data only. Payment is made
-                    externally; this screen does not initiate payment, accept
-                    proof, or verify payment.
+                    Payment is made externally; proof actions below only change
+                    local mock state. No funds, files, or payment provider are
+                    involved.
                 </PrototypeNotice>
+                {invoice.status === 'Payment submitted' &&
+                    !invoice.paymentProof && (
+                        <p className="text-sm text-text-muted">
+                            This sample invoice has a submitted status but no
+                            editable proof details.
+                        </p>
+                    )}
             </CardBody>
         </Card>
     );
@@ -628,8 +829,113 @@ function InvoiceDocument({
                     >
                         Guest view preview
                     </Link>
+                    {linkedProject && (
+                        <Link
+                            href={getProjectUrl(role, linkedProject.id)}
+                            className="text-sm font-medium text-brand-cobalt hover:underline"
+                        >
+                            Open project
+                        </Link>
+                    )}
+                    {invoice.requestId && (
+                        <Link
+                            href={getRequestUrl(role, invoice.requestId)}
+                            className="text-sm font-medium text-brand-cobalt hover:underline"
+                        >
+                            Open related request
+                        </Link>
+                    )}
                 </div>
                 {content}
+                {!guest &&
+                    role === 'provider' &&
+                    invoice.status === 'Draft' && (
+                        <button
+                            type="button"
+                            onClick={markAsSent}
+                            className="justify-self-start rounded-md bg-brand-cobalt px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-cobalt-hover"
+                        >
+                            Mark invoice sent (prototype only)
+                        </button>
+                    )}
+                {!guest && role === 'client' && invoice.status === 'Sent' && (
+                    <Card>
+                        <CardHeader
+                            title="Submit payment proof"
+                            description="Record an external reference and note for the provider to review."
+                        />
+                        <CardBody>
+                            <form
+                                onSubmit={submitPaymentProof}
+                                className="grid gap-4"
+                            >
+                                <TextField
+                                    id="payment-proof-reference"
+                                    label="External payment reference"
+                                    value={externalReference}
+                                    onChange={setExternalReference}
+                                />
+                                <TextField
+                                    id="payment-proof-description"
+                                    label="Payment note"
+                                    value={proofDescription}
+                                    onChange={setProofDescription}
+                                    multiline
+                                />
+                                <p className="rounded-md border border-dashed border-border-strong bg-surface-subtle p-3 text-sm text-text-muted">
+                                    Attachment placeholder. File uploads are not
+                                    available in this prototype.
+                                </p>
+                                {actionError && (
+                                    <p
+                                        role="alert"
+                                        className="text-sm text-status-danger"
+                                    >
+                                        {actionError}
+                                    </p>
+                                )}
+                                {feedback && (
+                                    <p
+                                        role="status"
+                                        className="text-sm text-status-success"
+                                    >
+                                        {feedback}
+                                    </p>
+                                )}
+                                <button
+                                    type="submit"
+                                    className="justify-self-start rounded-md bg-brand-cobalt px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-cobalt-hover"
+                                >
+                                    Submit mock proof
+                                </button>
+                            </form>
+                        </CardBody>
+                    </Card>
+                )}
+                {!guest &&
+                    role === 'provider' &&
+                    invoice.status === 'Payment submitted' &&
+                    invoice.paymentProof && (
+                        <div>
+                            <button
+                                type="button"
+                                onClick={verifyPaymentProof}
+                                className="rounded-md bg-brand-cobalt px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-cobalt-hover"
+                            >
+                                Mark proof verified (prototype only)
+                            </button>
+                        </div>
+                    )}
+                {feedback && (
+                    <p role="status" className="text-sm text-status-success">
+                        {feedback}
+                    </p>
+                )}
+                {actionError && role === 'provider' && (
+                    <p role="alert" className="text-sm text-status-danger">
+                        {actionError}
+                    </p>
+                )}
             </div>
         </AppLayout>
     );
@@ -637,15 +943,15 @@ function InvoiceDocument({
 
 function InvoiceWorkspace({ role }: { role: InvoiceRole }) {
     const { url } = usePage();
-    const { view, documentId } = getInvoiceQuery(url);
+    const { view, documentId, projectId, requestId } = getInvoiceQuery(url);
     const invoice = documentId ? getMockInvoice(documentId) : undefined;
 
     if (role === 'provider' && view === 'create') {
-        return <InvoiceEditor />;
+        return <InvoiceEditor projectId={projectId} requestId={requestId} />;
     }
 
     if (documentId) {
-        if (!invoice) {
+        if (!invoice || (role === 'client' && invoice.status === 'Draft')) {
             return <MissingInvoice role={role} guest={view === 'guest'} />;
         }
 

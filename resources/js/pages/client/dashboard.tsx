@@ -9,9 +9,9 @@ import {
     quotations as clientQuotations,
     requests,
 } from '@/routes/client';
+import { mockProjectWorkspaces } from '@/lib/mock/project-workspace';
 import {
     mockInvoices,
-    mockProjects,
     mockQuotes,
     mockServiceRequests,
     type MockServiceRequest,
@@ -77,6 +77,11 @@ const invoiceColumns = [
 ];
 
 export default function ClientDashboard() {
+    const sharedQuotes = mockQuotes.filter((quote) => quote.status !== 'Draft');
+    const sharedInvoices = mockInvoices.filter(
+        (invoice) => invoice.status !== 'Draft',
+    );
+
     return (
         <AppLayout
             title="Client overview"
@@ -88,9 +93,12 @@ export default function ClientDashboard() {
                         label="Open requests"
                         value={mockServiceRequests.length}
                     />
-                    <StatCard label="Quotations" value={mockQuotes.length} />
-                    <StatCard label="Invoices" value={mockInvoices.length} />
-                    <StatCard label="Projects" value={mockProjects.length} />
+                    <StatCard label="Quotations" value={sharedQuotes.length} />
+                    <StatCard label="Invoices" value={sharedInvoices.length} />
+                    <StatCard
+                        label="Projects"
+                        value={mockProjectWorkspaces.length}
+                    />
                 </div>
 
                 <Card>
@@ -172,14 +180,14 @@ export default function ClientDashboard() {
                         }
                     />
                     <CardBody>
-                        <DataTable columns={quoteColumns} rows={mockQuotes} />
+                        <DataTable columns={quoteColumns} rows={sharedQuotes} />
                     </CardBody>
                 </Card>
 
                 <Card>
                     <CardHeader
                         title="Invoices"
-                        description="Payment proof is submitted externally."
+                        description="Payment actions use local mock state; payment remains external."
                         action={
                             <Link
                                 href={clientInvoices.url()}
@@ -192,7 +200,7 @@ export default function ClientDashboard() {
                     <CardBody>
                         <DataTable
                             columns={invoiceColumns}
-                            rows={mockInvoices}
+                            rows={sharedInvoices}
                         />
                     </CardBody>
                 </Card>

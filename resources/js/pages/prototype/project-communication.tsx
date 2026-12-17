@@ -15,10 +15,16 @@ import {
 import {
     chat as clientChat,
     projects as clientProjects,
+    invoices as clientInvoices,
+    quotations as clientQuotations,
+    requests as clientRequests,
 } from '@/routes/client';
 import {
     chat as providerChat,
     projects as providerProjects,
+    invoices as providerInvoices,
+    quotations as providerQuotations,
+    requests as providerRequests,
 } from '@/routes/provider';
 
 type CommunicationSection = 'chat' | 'notifications';
@@ -39,6 +45,60 @@ function getProjectUrl(role: Role, projectId: string): string {
         : providerProjects.url(options);
 }
 
+function getNotificationUrl(
+    role: Role,
+    notification: (typeof mockProjectNotifications)[number],
+): string | undefined {
+    if (notification.destination === 'request' && notification.requestId) {
+        const options = { query: { request: notification.requestId } };
+
+        return role === 'client'
+            ? clientRequests.url(options)
+            : providerRequests.url(options);
+    }
+
+    if (notification.destination === 'quotation' && notification.quoteId) {
+        const options = { query: { document: notification.quoteId } };
+
+        return role === 'client'
+            ? clientQuotations.url(options)
+            : providerQuotations.url(options);
+    }
+
+    if (notification.destination === 'invoice' && notification.invoiceId) {
+        const options = { query: { document: notification.invoiceId } };
+
+        return role === 'client'
+            ? clientInvoices.url(options)
+            : providerInvoices.url(options);
+    }
+
+    if (notification.projectId && notification.destination === 'chat') {
+        return getChatUrl(role, notification.projectId);
+    }
+
+    if (notification.projectId) {
+        return getProjectUrl(role, notification.projectId);
+    }
+
+    return undefined;
+}
+
+function getNotificationAction(destination: string): string {
+    switch (destination) {
+        case 'request':
+            return 'Open request';
+        case 'quotation':
+            return 'Open quotation';
+        case 'invoice':
+            return 'Open invoice';
+        case 'chat':
+            return 'Open chat';
+        default:
+            return 'Open project';
+    }
+}
+
 function ProjectChat({ role }: { role: Role }) {
     const { url } = usePage();
     const requestedProjectId = new URL(
@@ -52,13 +112,21 @@ function ProjectChat({ role }: { role: Role }) {
     const [messageText, setMessageText] = useState('');
     const [feedback, setFeedback] = useState('');
     const [error, setError] = useState('');
-    const messages = mockProjectMessages.filter(
-        (message) => message.projectId === selectedProject.id,
-    );
+    const messages = selectedProject
+        ? mockProjectMessages.filter(
+              (message) => message.projectId === selectedProject.id,
+          )
+        : [];
 
     function submitMessage(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setError('');
+
+        if (!selectedProject) {
+            setError('No project workspace is available for this message.');
+
+            return;
+        }
 
         const message = sendMockProjectMessage(
             selectedProject.id,
@@ -75,6 +143,38 @@ function ProjectChat({ role }: { role: Role }) {
 
         setMessageText('');
         setFeedback('Mock message added to this project conversation.');
+    }
+
+    if (!selectedProject) {
+        return (
+            <AppLayout title="Project chat unavailable">
+                <Card>
+                    <CardBody className="grid justify-items-start gap-3">
+                        <div>
+                            <h2 className="font-semibold text-text-primary">
+                                No project conversations yet
+                            </h2>
+                            <p className="mt-1 text-sm text-text-secondary">
+                                A conversation will appear after a project
+                                workspace is created.
+                            </p>
+                        </div>
+                        <Link
+                            href={
+                                role === 'client'
+                                    ? clientQuotations.url()
+                                    : providerRequests.url()
+                            }
+                            className="text-sm font-semibold text-brand-cobalt hover:underline"
+                        >
+                            {role === 'client'
+                                ? 'Review quotations'
+                                : 'Review incoming requests'}
+                        </Link>
+                    </CardBody>
+                </Card>
+            </AppLayout>
+        );
     }
 
     return (
@@ -236,12 +336,15 @@ function ProjectNotifications({ role }: { role: Role }) {
     );
 
     return (
-        <AppLayout title="Notifications" description="In-app project activity">
+        <AppLayout
+            title="Notifications"
+            description="In-app workspace activity"
+        >
             <div className="space-y-6">
                 <PageHeader
                     eyebrow={`${role === 'client' ? 'Client' : 'Provider'} workspace`}
                     title="Notifications"
-                    description="Informational project updates link back to the relevant workspace."
+                    description="Mock activity links back to its request, quotation, invoice, project, or chat."
                 />
 
                 <Card>
@@ -252,61 +355,66 @@ function ProjectNotifications({ role }: { role: Role }) {
                     <CardBody>
                         {notifications.length === 0 ? (
                             <p className="text-sm text-text-muted">
-                                No project notifications yet.
+                                No notifications yet.
                             </p>
                         ) : (
                             <ol
                                 aria-label="Project notification feed"
                                 className="grid gap-3"
                             >
-                                {notifications.map((notification) => (
-                                    <li
-                                        key={notification.id}
-                                        className="flex flex-col gap-3 rounded-lg border border-border-default p-4 sm:flex-row sm:items-start sm:justify-between"
-                                    >
-                                        <div className="grid gap-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <h2 className="font-medium text-text-primary">
-                                                    {notification.title}
-                                                </h2>
-                                                <Badge
-                                                    tone={
-                                                        notification.read
-                                                            ? 'neutral'
-                                                            : 'brand'
-                                                    }
-                                                >
-                                                    {notification.read
-                                                        ? 'Read'
-                                                        : 'Unread'}
-                                                </Badge>
-                                            </div>
-                                            <p className="text-sm text-text-secondary">
-                                                {notification.body}
-                                            </p>
-                                            <p className="text-xs text-text-muted">
-                                                {notification.createdAt}
-                                            </p>
-                                        </div>
-                                        <Link
-                                            href={
-                                                notification.destination ===
-                                                'chat'
-                                                    ? getChatUrl(
-                                                          role,
-                                                          notification.projectId,
-                                                      )
-                                                    : getProjectUrl(
-                                                          role,
-                                                          notification.projectId,
-                                                      )
-                                            }
-                                            className="shrink-0 text-sm font-medium text-brand-cobalt hover:underline"
+                                {notifications.map((notification) => {
+                                    const destinationUrl = getNotificationUrl(
+                                        role,
+                                        notification,
+                                    );
+
+                                    return (
+                                        <li
+                                            key={notification.id}
+                                            className="flex flex-col gap-3 rounded-lg border border-border-default p-4 sm:flex-row sm:items-start sm:justify-between"
                                         >
-                                            Open project
-                                        </Link>
-                                    </li>
-                                ))}
+                                            <div className="grid gap-1">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <h2 className="font-medium text-text-primary">
+                                                        {notification.title}
+                                                    </h2>
+                                                    <Badge
+                                                        tone={
+                                                            notification.read
+                                                                ? 'neutral'
+                                                                : 'brand'
+                                                        }
+                                                    >
+                                                        {notification.read
+                                                            ? 'Read'
+                                                            : 'Unread'}
+                                                    </Badge>
+                                                </div>
+                                                <p className="text-sm text-text-secondary">
+                                                    {notification.body}
+                                                </p>
+                                                <p className="text-xs text-text-muted">
+                                                    {notification.createdAt}
+                                                </p>
+                                            </div>
+                                            {destinationUrl ? (
+                                                <Link
+                                                    href={destinationUrl}
+                                                    className="shrink-0 text-sm font-medium text-brand-cobalt hover:underline"
+                                                >
+                                                    {getNotificationAction(
+                                                        notification.destination,
+                                                    )}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-sm text-text-muted">
+                                                    Related destination
+                                                    unavailable
+                                                </span>
+                                            )}
+                                        </li>
+                                    );
+                                })}
                             </ol>
                         )}
                     </CardBody>

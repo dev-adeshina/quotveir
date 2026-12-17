@@ -3,6 +3,11 @@ import { useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/Badge';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { AppLayout } from '@/layouts/AppLayout';
+import { addMockWorkspaceNotification } from '@/lib/mock/project-workspace';
+import { invoices as clientInvoices } from '@/routes/client';
+import { invoices as providerInvoices } from '@/routes/provider';
+import { quotations as clientQuotations } from '@/routes/client';
+import { quotations as providerQuotations } from '@/routes/provider';
 import { requests as clientRequests } from '@/routes/client';
 import { requests as providerRequests } from '@/routes/provider';
 import {
@@ -31,6 +36,32 @@ function getRequestUrl(role: RequestRole, query?: RequestQuery): string {
     return role === 'client'
         ? clientRequests.url(options)
         : providerRequests.url(options);
+}
+
+function getResponseUrl(
+    role: RequestRole,
+    document: RequestedDocument,
+    documentId: string,
+): string {
+    const options = { query: { document: documentId } };
+
+    if (document === 'Quotation') {
+        return role === 'client'
+            ? clientQuotations.url(options)
+            : providerQuotations.url(options);
+    }
+
+    return role === 'client'
+        ? clientInvoices.url(options)
+        : providerInvoices.url(options);
+}
+
+function getCreateResponseUrl(request: MockServiceRequest): string {
+    const options = { query: { view: 'create', request: request.id } };
+
+    return request.requestedDocument === 'Quotation'
+        ? providerQuotations.url(options)
+        : providerInvoices.url(options);
 }
 
 export function validateServiceRequest(fields: RequestFields): RequestErrors {
@@ -322,6 +353,48 @@ function RequestDetails({
                                     Preview only. No invitation email was sent,
                                     and this request is not saved to a server.
                                 </p>
+                                {role === 'provider' &&
+                                    request.status === 'New' && (
+                                        <Link
+                                            href={getCreateResponseUrl(request)}
+                                            className="inline-flex rounded-md bg-brand-cobalt px-4 py-2 text-sm font-medium text-white hover:bg-brand-cobalt-hover"
+                                        >
+                                            Create{' '}
+                                            {request.requestedDocument.toLowerCase()}
+                                        </Link>
+                                    )}
+                                {isClient && request.quotationId && (
+                                    <Link
+                                        href={getResponseUrl(
+                                            'client',
+                                            'Quotation',
+                                            request.quotationId,
+                                        )}
+                                        className="inline-flex text-sm font-semibold text-brand-cobalt hover:underline"
+                                    >
+                                        View quotation {request.quotationId}
+                                    </Link>
+                                )}
+                                {isClient && request.invoiceId && (
+                                    <Link
+                                        href={getResponseUrl(
+                                            'client',
+                                            'Invoice',
+                                            request.invoiceId,
+                                        )}
+                                        className="inline-flex text-sm font-semibold text-brand-cobalt hover:underline"
+                                    >
+                                        View invoice {request.invoiceId}
+                                    </Link>
+                                )}
+                                {isClient &&
+                                    !request.quotationId &&
+                                    !request.invoiceId && (
+                                        <p className="text-sm text-text-muted">
+                                            No provider response has been shared
+                                            yet.
+                                        </p>
+                                    )}
                                 {isClient && (
                                     <Link
                                         href={getRequestUrl('provider', {
@@ -377,6 +450,15 @@ function CreateRequest() {
             requestedDocument,
             description: description.trim(),
             client: mockUser.name,
+        });
+
+        addMockWorkspaceNotification({
+            recipientRole: 'provider',
+            title: 'New service request',
+            body: `${request.client} requested a ${request.requestedDocument.toLowerCase()}.`,
+            createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            requestId: request.id,
+            destination: 'request',
         });
 
         router.visit(getRequestUrl('client', { request: request.id }));

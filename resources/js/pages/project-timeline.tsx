@@ -16,8 +16,12 @@ import {
     type ProjectMilestone,
     type ProjectWorkspaceRecord,
 } from '@/lib/mock/project-workspace';
+import { invoices as clientInvoices } from '@/routes/client';
+import { quotations as clientQuotations } from '@/routes/client';
 import { projects as clientProjects } from '@/routes/client';
+import { invoices as providerInvoices } from '@/routes/provider';
 import { projects as providerProjects } from '@/routes/provider';
+import { requests as providerRequests } from '@/routes/provider';
 
 function getProjectUrl(role: Role, projectId?: string): string {
     const options = projectId ? { query: { project: projectId } } : undefined;
@@ -35,6 +39,26 @@ function getChatUrl(role: Role, projectId: string): string {
         : providerChat.url(options);
 }
 
+function getInvoiceUrl(role: Role, invoiceId: string): string {
+    const options = { query: { document: invoiceId } };
+
+    return role === 'client'
+        ? clientInvoices.url(options)
+        : providerInvoices.url(options);
+}
+
+function getInvoiceCreateUrl(role: Role, projectId: string): string {
+    const options = { query: { view: 'create', project: projectId } };
+
+    return role === 'client'
+        ? clientInvoices.url(options)
+        : providerInvoices.url(options);
+}
+
+function getProjectStartUrl(role: Role): string {
+    return role === 'client' ? clientQuotations.url() : providerRequests.url();
+}
+
 function ProjectList({ role }: { role: Role }) {
     const roleLabel = role === 'client' ? 'Client' : 'Provider';
 
@@ -50,37 +74,68 @@ function ProjectList({ role }: { role: Role }) {
                     description="Follow delivery milestones, review updates, and see any payment-dependent pauses."
                 />
 
-                <div className="grid gap-4 lg:grid-cols-2">
-                    {mockProjectWorkspaces.map((project) => (
-                        <Card key={project.id}>
-                            <CardHeader
-                                title={project.name}
-                                description={`${project.id} · ${project.client}`}
-                                action={
-                                    <Badge tone={statusTone(project.status)}>
-                                        {project.status}
-                                    </Badge>
-                                }
-                            />
-                            <CardBody className="grid gap-4">
-                                <p className="text-sm leading-relaxed text-text-secondary">
-                                    {project.description}
+                {mockProjectWorkspaces.length === 0 ? (
+                    <Card>
+                        <CardBody className="grid justify-items-start gap-3">
+                            <div>
+                                <h2 className="font-semibold text-text-primary">
+                                    No projects yet
+                                </h2>
+                                <p className="mt-1 text-sm text-text-secondary">
+                                    {role === 'client'
+                                        ? 'Accept a quotation to start a project workspace.'
+                                        : 'A project workspace will appear after a client accepts a quotation.'}
                                 </p>
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <p className="text-sm text-text-muted">
-                                        {project.milestones.length} milestones
+                            </div>
+                            <Link
+                                href={getProjectStartUrl(role)}
+                                className="text-sm font-semibold text-brand-cobalt hover:underline"
+                            >
+                                {role === 'client'
+                                    ? 'Review quotations'
+                                    : 'Review incoming requests'}
+                            </Link>
+                        </CardBody>
+                    </Card>
+                ) : (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        {mockProjectWorkspaces.map((project) => (
+                            <Card key={project.id}>
+                                <CardHeader
+                                    title={project.name}
+                                    description={`${project.id} · ${project.client}`}
+                                    action={
+                                        <Badge
+                                            tone={statusTone(project.status)}
+                                        >
+                                            {project.status}
+                                        </Badge>
+                                    }
+                                />
+                                <CardBody className="grid gap-4">
+                                    <p className="text-sm leading-relaxed text-text-secondary">
+                                        {project.description}
                                     </p>
-                                    <Link
-                                        href={getProjectUrl(role, project.id)}
-                                        className="rounded-md bg-brand-cobalt px-4 py-2 text-sm font-medium text-white hover:bg-brand-cobalt-hover"
-                                    >
-                                        Open project
-                                    </Link>
-                                </div>
-                            </CardBody>
-                        </Card>
-                    ))}
-                </div>
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <p className="text-sm text-text-muted">
+                                            {project.milestones.length}{' '}
+                                            milestones
+                                        </p>
+                                        <Link
+                                            href={getProjectUrl(
+                                                role,
+                                                project.id,
+                                            )}
+                                            className="rounded-md bg-brand-cobalt px-4 py-2 text-sm font-medium text-white hover:bg-brand-cobalt-hover"
+                                        >
+                                            Open project
+                                        </Link>
+                                    </div>
+                                </CardBody>
+                            </Card>
+                        ))}
+                    </div>
+                )}
             </div>
         </AppLayout>
     );
@@ -112,7 +167,12 @@ function MilestoneCard({
         );
 
         if (!updatedMilestone) {
-            setError('Enter an update before publishing it for review.');
+            setError(
+                milestone.paymentDependency &&
+                    milestone.paymentDependency.proofStatus !== 'Verified'
+                    ? 'Review and verify the linked invoice proof before publishing this milestone.'
+                    : 'Enter an update before publishing it for review.',
+            );
 
             return;
         }
@@ -209,10 +269,19 @@ function MilestoneCard({
                             <p className="font-mono text-xs text-text-muted">
                                 Invoice {milestone.paymentDependency.invoiceId}
                             </p>
+                            <Link
+                                href={getInvoiceUrl(
+                                    role,
+                                    milestone.paymentDependency.invoiceId,
+                                )}
+                                className="text-sm font-medium text-brand-cobalt hover:underline"
+                            >
+                                Open related invoice
+                            </Link>
                             <p className="text-xs text-text-muted">
-                                Payment is external. Proof status is sample
-                                data; no upload or verification action is
-                                available.
+                                Payment is external. Proof actions are local
+                                mock transitions, and verification does not
+                                automatically advance the milestone.
                             </p>
                         </div>
                     )}
@@ -302,7 +371,8 @@ function MilestoneCard({
                         )}
                     </section>
 
-                    {milestone.status === 'In review' && (
+                    {(milestone.status === 'In review' ||
+                        (milestone.status === 'Planned' && !isClient)) && (
                         <div className="grid gap-4 border-t border-border-default pt-4">
                             {isClient ? (
                                 <>
@@ -454,9 +524,19 @@ function ProjectDetail({
                     title={project.name}
                     description={project.description}
                     actions={
-                        <Badge tone={statusTone(project.status)}>
-                            {project.status}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Badge tone={statusTone(project.status)}>
+                                {project.status}
+                            </Badge>
+                            {role === 'provider' && (
+                                <Link
+                                    href={getInvoiceCreateUrl(role, project.id)}
+                                    className="rounded-md bg-brand-cobalt px-4 py-2 text-sm font-medium text-white hover:bg-brand-cobalt-hover"
+                                >
+                                    Create project invoice
+                                </Link>
+                            )}
+                        </div>
                     }
                 />
 
@@ -535,8 +615,9 @@ function ProjectDetail({
 
                 <p className="text-xs leading-relaxed text-text-muted">
                     Prototype only. Project changes are held in memory and reset
-                    on reload. No uploads, payment verification, automatic
-                    milestone transitions, or live transport are performed.
+                    on reload. Payment and milestone actions are local mock
+                    transitions only; no uploads, automatic milestone
+                    transitions, or live transport are performed.
                 </p>
             </div>
         </AppLayout>

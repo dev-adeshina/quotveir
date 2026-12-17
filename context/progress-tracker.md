@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 05 — Project milestone and communication screens (complete).
+- Unit 06 — UI prototype journey and review (completed).
 
 ## Completed
 
@@ -20,6 +20,7 @@ Update this file after every meaningful implementation change.
 - Unit 03 — Client and provider workspaces (`context/specs/03-ui-client-and-provider-workspaces.md`): client/provider dashboard request summaries, client request listing and creation, local invitation preview, request details, and provider incoming-request list/detail. The mock client-to-provider journey is demonstrable across prototype routes; state resets on reload. No real invitations, persistence, marketplace, or approval workflow.
 - Unit 04 — Quotation and invoice screens (`context/specs/04-ui-quotation-and-invoice-screens.md`): mock quotation list/editor/preview/sent/accepted/replaced/guest views and invoice list/create/detail/guest views. All specified service quotation fields, manual tax, one currency per document, sent immutability, replacement eligibility, and standalone/project invoice cases are represented. Guest views are local, read-only previews. No PDF service, email, real magic links, persistence, automatic tax engine, or payment processing.
 - Unit 05 — Project milestone and communication screens (`context/specs/05-ui-project-milestone-and-communication-screens.md`): role-aware project lists/details, milestone timeline and published updates, client review actions, payment-proof states and payment-dependent pauses, project-scoped mock chat, and role-specific notification feeds. State is local and resets on reload. No real uploads, chat transport, notification persistence, WebSockets, payment verification, or automatic milestone transitions.
+- Unit 06 — UI prototype journey and review (`context/specs/06-ui-prototype-journey-and-review.md`): connected request responses to quotations/invoices, quotation acceptance to project creation, invoice send and local payment-proof submission/verification to milestone state, and milestone review, chat, and role-specific notifications. Dashboards reflect the shared mock state and keep drafts private from client views. The full journey remains in memory and resets on reload; no Laravel integration, real payment processing, file uploads, or automatic milestone advancement.
 
 ## In Progress
 
@@ -50,3 +51,4 @@ Update this file after every meaningful implementation change.
 - Unit 03 verification: TypeScript check, 42 frontend tests, 24 Laravel tests (188 assertions), production build, and the browser client-to-provider request journey pass.
 - Unit 04 verification: TypeScript check, formatting/lint check, 57 frontend tests, production build, and browser journeys for quotation draft/send/replacement, invoice creation, guest previews, and reload-reset mock state pass. No PHP routes or backend behavior changed.
 - Unit 05 verification: TypeScript check, formatting/lint check, all 67 frontend tests, production build, and browser journeys for provider milestone updates, client completion, project chat, and notifications pass. No PHP routes or backend behavior changed.
+- Unit 06 verification: `npm run types:check`, all 72 frontend tests, `npm run check`, and `npm run build` pass. Browser journey covered request → quotation send/accept → project/invoice creation → invoice send → payment-proof submission/verification → milestone review/completion → chat and notifications. Mobile navigation rendered without horizontal overflow, and reloading reset the mock journey. The production build reports only the existing optional `fontaine` notice.

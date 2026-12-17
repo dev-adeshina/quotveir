@@ -4,6 +4,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
+import { mockProjectWorkspaces } from '@/lib/mock/project-workspace';
 import {
     invoices as providerInvoices,
     projects as providerProjects,
@@ -11,12 +12,10 @@ import {
 } from '@/routes/provider';
 import {
     mockInvoices,
-    mockProjects,
     mockQuotes,
     mockServiceRequests,
     mockUser,
     type MockInvoice,
-    type MockProject,
     type MockServiceRequest,
 } from '@/lib/mock/data';
 
@@ -54,6 +53,9 @@ export default function ProviderDashboard() {
             request.providerEmail.toLowerCase() ===
             mockUser.email.toLowerCase(),
     );
+    const requestsToReview = incomingRequests.filter(
+        (request) => request.status === 'New',
+    );
 
     return (
         <AppLayout
@@ -64,11 +66,7 @@ export default function ProviderDashboard() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
                         label="New requests"
-                        value={
-                            incomingRequests.filter(
-                                (request) => request.status === 'New',
-                            ).length
-                        }
+                        value={requestsToReview.length}
                         detail="Client-created mock requests"
                     />
                     <StatCard label="Quotations" value={mockQuotes.length} />
@@ -83,7 +81,11 @@ export default function ProviderDashboard() {
                     />
                     <StatCard
                         label="Active projects"
-                        value={mockProjects.length}
+                        value={
+                            mockProjectWorkspaces.filter(
+                                (project) => project.status === 'Active',
+                            ).length
+                        }
                     />
                 </div>
 
@@ -101,13 +103,13 @@ export default function ProviderDashboard() {
                         }
                     />
                     <CardBody>
-                        {incomingRequests.length === 0 ? (
+                        {requestsToReview.length === 0 ? (
                             <p className="text-sm text-text-secondary">
                                 No incoming service requests yet.
                             </p>
                         ) : (
                             <div className="grid gap-3">
-                                {incomingRequests
+                                {requestsToReview
                                     .slice(0, 3)
                                     .map((request: MockServiceRequest) => (
                                         <div
@@ -176,29 +178,41 @@ export default function ProviderDashboard() {
                         }
                     />
                     <CardBody>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {mockProjects.map((project: MockProject) => (
-                                <div
-                                    key={project.id}
-                                    className="rounded-md border border-border-default p-4"
-                                >
-                                    <div className="flex items-center justify-between gap-3">
-                                        <span className="font-medium text-text-primary">
-                                            {project.name}
-                                        </span>
-                                        <Badge
-                                            tone={statusTone(project.status)}
-                                        >
-                                            {project.status}
-                                        </Badge>
-                                    </div>
-                                    <p className="mt-2 text-xs text-text-muted">
-                                        {project.id} · {project.client} ·{' '}
-                                        {project.milestoneCount} milestones
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
+                        {mockProjectWorkspaces.length === 0 ? (
+                            <p className="text-sm text-text-secondary">
+                                No project workspaces yet.
+                            </p>
+                        ) : (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {mockProjectWorkspaces.map((project) => (
+                                    <Link
+                                        key={project.id}
+                                        href={providerProjects.url({
+                                            query: { project: project.id },
+                                        })}
+                                        className="rounded-md border border-border-default p-4 hover:border-brand-cobalt-border"
+                                    >
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="font-medium text-text-primary">
+                                                {project.name}
+                                            </span>
+                                            <Badge
+                                                tone={statusTone(
+                                                    project.status,
+                                                )}
+                                            >
+                                                {project.status}
+                                            </Badge>
+                                        </div>
+                                        <p className="mt-2 text-xs text-text-muted">
+                                            {project.id} · {project.client} ·{' '}
+                                            {project.milestones.length}{' '}
+                                            milestones
+                                        </p>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
                     </CardBody>
                 </Card>
             </div>
