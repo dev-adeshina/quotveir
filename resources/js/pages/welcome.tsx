@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/Badge';
+import { BackendHealthStatus } from '@/components/BackendHealthStatus';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Timeline } from '@/components/ui/Timeline';
 import { mockTimelineItems } from '@/lib/mock/data';
@@ -281,6 +282,9 @@ export default function Welcome() {
                                 </Card>
                             </Link>
                         ))}
+                    </div>
+                    <div className="rounded-lg border border-border-default bg-surface px-4 py-3">
+                        <BackendHealthStatus />
                     </div>
                 </div>
             </section>
