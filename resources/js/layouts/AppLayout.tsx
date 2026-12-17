@@ -43,7 +43,7 @@ function NavigationLinks({
                         onClick={onNavigate}
                         aria-current={isActive ? 'page' : undefined}
                         className={cn(
-                            'rounded-md px-3 py-2.5 text-sm font-medium transition-colors',
+                            'rounded-md px-3 py-2.5 text-base font-medium transition-colors',
                             isActive
                                 ? 'bg-brand-cobalt-soft text-brand-cobalt-active'
                                 : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary',
@@ -59,7 +59,7 @@ function NavigationLinks({
 
 function Sidebar({ role, currentUrl }: { role: Role; currentUrl: string }) {
     return (
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-border-default bg-surface px-4 py-6 md:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 shrink-0 flex-col border-r border-border-default bg-surface px-4 py-6 md:flex">
             <Link href="/" className="mb-8 flex items-center gap-3 px-2">
                 <span className="flex size-9 items-center justify-center rounded-lg bg-brand-cobalt text-sm font-bold text-white">
                     QV
@@ -185,11 +185,11 @@ export function AppLayout({
                     </button>
 
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-text-primary">
+                        <p className="truncate text-base font-semibold text-text-primary">
                             {title}
                         </p>
                         {description && (
-                            <p className="hidden truncate text-xs text-text-muted sm:block">
+                            <p className="hidden truncate text-sm text-text-muted sm:block">
                                 {description}
                             </p>
                         )}
@@ -203,7 +203,7 @@ export function AppLayout({
                                 onClick={() => setRole(option)}
                                 aria-pressed={role === option}
                                 className={cn(
-                                    'rounded-md px-3 py-1.5 text-xs font-medium transition-colors',
+                                    'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                                     role === option
                                         ? 'bg-surface text-brand-cobalt-active shadow-sm'
                                         : 'text-text-secondary hover:text-text-primary',
@@ -225,10 +225,10 @@ export function AppLayout({
 
                     <div className="flex items-center gap-2 border-l border-border-default pl-3">
                         <span className="hidden text-right sm:block">
-                            <span className="block text-xs font-medium text-text-primary">
+                            <span className="block text-sm font-medium text-text-primary">
                                 {mockUser.name}
                             </span>
-                            <span className="block text-[11px] text-text-muted">
+                            <span className="block text-xs text-text-muted">
                                 {mockUser.email}
                             </span>
                         </span>
@@ -246,7 +246,7 @@ export function AppLayout({
                             onClick={() => setRole(option)}
                             aria-pressed={role === option}
                             className={cn(
-                                'flex-1 rounded-md border px-3 py-1.5 text-xs font-medium',
+                                'flex-1 rounded-md border px-3 py-1.5 text-sm font-medium',
                                 role === option
                                     ? 'border-brand-cobalt-border bg-brand-cobalt-soft text-brand-cobalt-active'
                                     : 'border-border-default text-text-secondary',
@@ -287,10 +287,10 @@ export function WorkspacePlaceholder({
                     <p className="text-xs font-semibold tracking-[0.12em] text-brand-cobalt uppercase">
                         {eyebrow}
                     </p>
-                    <h1 className="mt-2 text-2xl font-semibold tracking-tight text-text-primary sm:text-[28px]">
+                    <h1 className="mt-2 text-xl font-semibold tracking-tight text-text-primary sm:text-2xl">
                         {title}
                     </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary">
+                    <p className="mt-2 max-w-2xl text-base leading-relaxed text-text-secondary">
                         {description}
                     </p>
                 </div>
@@ -301,10 +301,10 @@ export function WorkspacePlaceholder({
                             key={item.label}
                             className="rounded-lg border border-border-default bg-surface p-5"
                         >
-                            <h2 className="text-sm font-semibold text-text-primary">
+                            <h2 className="text-base font-semibold text-text-primary">
                                 {item.label}
                             </h2>
-                            <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+                            <p className="mt-2 text-base leading-relaxed text-text-secondary">
                                 {item.detail}
                             </p>
                         </div>

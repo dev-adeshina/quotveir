@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/Badge';
-import { Card, CardBody } from '@/components/ui/Card';
+import { Card, CardBody, CardHeader } from '@/components/ui/Card';
+import { Timeline } from '@/components/ui/Timeline';
+import { mockTimelineItems } from '@/lib/mock/data';
 
 const prototypeAreas = [
     {
@@ -35,7 +37,7 @@ export default function Welcome() {
             <div className="mx-auto max-w-5xl space-y-8">
                 <header className="space-y-4">
                     <Badge tone="brand">UI prototype foundation</Badge>
-                    <h1 className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
+                    <h1 className="text-xl font-semibold tracking-tight text-text-primary sm:text-2xl">
                         QuotVeir prototype shell
                     </h1>
                     <p className="max-w-2xl text-base leading-relaxed text-text-secondary">
@@ -44,6 +46,19 @@ export default function Welcome() {
                         isolated mock data only.
                     </p>
                 </header>
+
+                <Card>
+                    <CardHeader
+                        title="Timeline preview"
+                        description="The same milestone pattern used in the project workspaces."
+                    />
+                    <CardBody>
+                        <Timeline
+                            items={mockTimelineItems}
+                            label="Prototype timeline preview"
+                        />
+                    </CardBody>
+                </Card>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                     {prototypeAreas.map((area) => (
@@ -57,10 +72,10 @@ export default function Welcome() {
                                     <h2 className="text-base font-semibold text-text-primary">
                                         {area.title}
                                     </h2>
-                                    <p className="text-sm leading-relaxed text-text-secondary">
+                                    <p className="text-base leading-relaxed text-text-secondary">
                                         {area.description}
                                     </p>
-                                    <span className="inline-block text-sm font-medium text-brand-cobalt">
+                                    <span className="inline-block text-base font-medium text-brand-cobalt">
                                         Open →
                                     </span>
                                 </CardBody>

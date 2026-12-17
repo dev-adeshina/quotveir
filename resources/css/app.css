@@ -11,6 +11,24 @@
         ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         'Liberation Mono', 'Courier New', monospace;
 
+    --text-xs: 12px;
+    --text-xs--line-height: 1.5;
+    --text-sm: 14px;
+    --text-sm--line-height: 1.5;
+    --text-base: 16px;
+    --text-base--line-height: 1.5;
+    --text-lg: 20px;
+    --text-lg--line-height: 1.25;
+    --text-xl: 24px;
+    --text-xl--line-height: 1.25;
+    --text-2xl: 32px;
+    --text-2xl--line-height: 1.25;
+
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
     --color-canvas: #f4f6f5;
     --color-surface: #ffffff;
     --color-surface-subtle: #edf1f2;

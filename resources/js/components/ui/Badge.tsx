@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-type BadgeTone = 'neutral' | 'brand' | 'accent' | 'success' | 'warning' | 'danger';
+export type BadgeTone =
+    | 'neutral'
+    | 'brand'
+    | 'accent'
+    | 'success'
+    | 'warning'
+    | 'danger';
 
 const toneClasses: Record<BadgeTone, string> = {
     neutral: 'bg-surface-subtle text-text-secondary border-border-default',

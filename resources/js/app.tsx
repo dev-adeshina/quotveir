@@ -16,6 +16,10 @@ void createInertiaApp({
         return page.default;
     },
     setup({ el, App, props }) {
+        if (!el) {
+            return <App {...props} />;
+        }
+
         createRoot(el).render(<App {...props} />);
     },
     progress: {

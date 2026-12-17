@@ -94,7 +94,7 @@ export default function ClientDashboard() {
                         action={
                             <Link
                                 href="/client/quotations"
-                                className="text-sm font-medium text-brand-cobalt"
+                                className="text-base font-medium text-brand-cobalt"
                             >
                                 View all
                             </Link>

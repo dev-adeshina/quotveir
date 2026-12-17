@@ -153,7 +153,7 @@ export const mockProjects: MockProject[] = [
         name: 'Harbor Labs redesign',
         client: 'Harbor Labs',
         status: 'Active',
-        milestoneCount: 4,
+        milestoneCount: 3,
     },
     {
         id: 'PRJ-17',
@@ -187,6 +187,18 @@ export const mockMilestones: MockMilestone[] = [
         paymentDependent: false,
     },
 ];
+
+export const mockTimelineItems = [...mockMilestones]
+    .sort((first, second) => first.dueAt.localeCompare(second.dueAt))
+    .map((milestone) => ({
+        id: milestone.id,
+        title: milestone.title,
+        date: milestone.dueAt,
+        status: milestone.status,
+        detail: milestone.paymentDependent
+            ? 'Payment-dependent milestone'
+            : undefined,
+    }));
 
 export const mockMessages: MockMessage[] = [
     {

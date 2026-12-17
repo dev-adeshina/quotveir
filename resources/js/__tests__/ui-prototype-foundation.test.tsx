@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { Badge, statusTone } from '@/components/ui/Badge';
 import { DataTable } from '@/components/ui/DataTable';
+import { Timeline } from '@/components/ui/Timeline';
 import { AppLayout } from '@/layouts/AppLayout';
 import {
     clientNavigation,
@@ -13,9 +15,13 @@ import {
     mockUser,
     providerNavigation,
 } from '@/lib/mock/data';
+import ProjectTimeline from '@/pages/project-timeline';
+import Welcome from '@/pages/welcome';
 import Workspace from '@/pages/workspace';
 
 const inertiaState = vi.hoisted(() => ({ url: '/' }));
+const inertiaAppState = vi.hoisted(() => ({ options: null as unknown }));
+const createRootState = vi.hoisted(() => ({ calls: 0 }));
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
@@ -33,8 +39,21 @@ vi.mock('@inertiajs/react', async () => {
             [key: string]: unknown;
         }) => React.createElement('a', { href, ...props }, children),
         usePage: () => ({ url: inertiaState.url }),
+        createInertiaApp: (options: unknown) => {
+            inertiaAppState.options = options;
+
+            return Promise.resolve();
+        },
     };
 });
+
+vi.mock('react-dom/client', () => ({
+    createRoot: () => {
+        createRootState.calls += 1;
+
+        return { render: vi.fn() };
+    },
+}));
 
 describe('prototype navigation frame', () => {
     it('renders the provider workspaces from the shared navigation data', () => {
@@ -74,9 +93,11 @@ describe('prototype navigation frame', () => {
             </AppLayout>,
         );
 
+        expect(markup).toContain('fixed inset-y-0 left-0');
         expect(markup).toContain('md:flex');
         expect(markup).toContain('md:hidden');
         expect(markup).toContain('md:pl-64');
+        expect(markup).toContain('sticky top-0');
         expect(markup).toContain('sm:px-6');
     });
 
@@ -143,6 +164,20 @@ describe('prototype workspace pages', () => {
 });
 
 describe('prototype visual patterns', () => {
+    it('maps the specified typography scale into Tailwind theme tokens', () => {
+        const css = readFileSync(
+            new URL('../../css/app.css', import.meta.url),
+            'utf8',
+        );
+
+        expect(css).toContain('--text-xs: 12px');
+        expect(css).toContain('--text-sm: 14px');
+        expect(css).toContain('--text-base: 16px');
+        expect(css).toContain('--text-lg: 20px');
+        expect(css).toContain('--text-xl: 24px');
+        expect(css).toContain('--text-2xl: 32px');
+    });
+
     it('maps document and milestone statuses to the expected tones', () => {
         expect(statusTone('Accepted')).toBe('success');
         expect(statusTone('Payment submitted')).toBe('warning');
@@ -185,6 +220,109 @@ describe('prototype visual patterns', () => {
         expect(empty).not.toContain('<table');
         expect(populated).toContain('<table');
         expect(populated).toContain('QV-2108-USD');
+    });
+});
+
+describe('project timeline visual pattern', () => {
+    it('renders milestones as a connected, ordered timeline', () => {
+        inertiaState.url = '/client/projects';
+
+        const markup = renderToStaticMarkup(
+            <ProjectTimeline workspace="client" />,
+        );
+
+        expect(markup).toContain('Project timeline');
+        expect(markup).toContain('aria-label="Project milestones"');
+        expect(markup).toContain('absolute top-2 bottom-2 left-[7px]');
+        expect(markup.indexOf('Discovery workshop')).toBeLessThan(
+            markup.indexOf('Design system delivery'),
+        );
+        expect(markup.indexOf('Design system delivery')).toBeLessThan(
+            markup.indexOf('Development handoff'),
+        );
+        expect(markup).toContain('Payment-dependent milestone');
+    });
+
+    it('reuses the timeline pattern on the landing page', () => {
+        inertiaState.url = '/';
+
+        const markup = renderToStaticMarkup(<Welcome />);
+
+        expect(markup).toContain('Timeline preview');
+        expect(markup).toContain('aria-label="Prototype timeline preview"');
+        expect(markup).toContain('absolute top-2 bottom-2 left-[7px]');
+        expect(markup).toContain('Discovery workshop');
+        expect(markup).toContain('Design system delivery');
+        expect(markup).toContain('Development handoff');
+    });
+
+    it('renders a clear empty timeline state', () => {
+        const markup = renderToStaticMarkup(
+            <Timeline items={[]} label="Project milestones" />,
+        );
+
+        expect(markup).toContain('Nothing to show on the timeline yet.');
+        expect(markup).not.toContain('<ol');
+    });
+
+    it('keeps the timeline presentation-only', () => {
+        const markup = renderToStaticMarkup(
+            <Timeline
+                items={[
+                    {
+                        id: 'MS-1',
+                        title: 'Discovery',
+                        date: '2026-12-10',
+                        status: 'Approved',
+                    },
+                ]}
+                label="Project milestones"
+            />,
+        );
+
+        expect(markup).not.toContain('<button');
+        expect(markup).not.toContain('<form');
+        expect(markup).not.toContain('<input');
+    });
+});
+
+describe('prototype app bootstrap', () => {
+    it('supports SSR setup without a DOM container', async () => {
+        await import('@/app');
+
+        const options = inertiaAppState.options as {
+            setup: (setup: {
+                el: HTMLElement | null;
+                App: () => null;
+                props: Record<string, unknown>;
+            }) => unknown;
+        };
+        const props = {
+            component: 'welcome',
+            url: '/',
+            props: {},
+            version: null,
+            clearHistory: false,
+            encryptHistory: false,
+        };
+
+        createRootState.calls = 0;
+        const serverElement = options.setup({
+            el: null,
+            App: () => null,
+            props,
+        });
+
+        expect(serverElement).toBeTruthy();
+        expect(createRootState.calls).toBe(0);
+
+        options.setup({
+            el: {} as HTMLElement,
+            App: () => null,
+            props,
+        });
+
+        expect(createRootState.calls).toBe(1);
     });
 });
 

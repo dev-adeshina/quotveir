@@ -32,9 +32,9 @@ export function CardHeader({
     return (
         <div className="flex flex-col gap-2 border-b border-border-default px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 className="text-sm font-semibold text-text-primary">{title}</h2>
+                <h2 className="text-lg font-semibold text-text-primary">{title}</h2>
                 {description && (
-                    <p className="mt-1 text-xs text-text-muted">{description}</p>
+                    <p className="mt-1 text-sm text-text-muted">{description}</p>
                 )}
             </div>
             {action}

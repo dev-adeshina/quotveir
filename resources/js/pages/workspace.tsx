@@ -1,4 +1,5 @@
 import { WorkspacePlaceholder } from '@/layouts/AppLayout';
+import ProjectTimeline from '@/pages/project-timeline';
 
 interface WorkspacePageProps {
     eyebrow: string;
@@ -53,22 +54,6 @@ const workspacePages: Record<string, WorkspacePageProps> = {
             {
                 label: 'Unique reference',
                 detail: 'Each invoice has one generated payment reference.',
-            },
-        ],
-    },
-    'client-projects': {
-        eyebrow: 'Client workspace',
-        title: 'Projects',
-        description:
-            'Reserved for project timelines, milestones, and review history.',
-        items: [
-            {
-                label: 'Milestone review',
-                detail: 'Only the client can complete a milestone.',
-            },
-            {
-                label: 'Payment pauses',
-                detail: 'Dependencies come from the accepted quotation.',
             },
         ],
     },
@@ -149,21 +134,6 @@ const workspacePages: Record<string, WorkspacePageProps> = {
             },
         ],
     },
-    'provider-projects': {
-        eyebrow: 'Provider workspace',
-        title: 'Projects',
-        description: 'Reserved for milestone publishing and timeline updates.',
-        items: [
-            {
-                label: 'Published updates',
-                detail: 'Corrections use follow-up records later.',
-            },
-            {
-                label: 'Attachments',
-                detail: 'Private file access arrives with the storage unit.',
-            },
-        ],
-    },
     'provider-chat': {
         eyebrow: 'Provider workspace',
         title: 'Project chat',
@@ -197,6 +167,16 @@ const workspacePages: Record<string, WorkspacePageProps> = {
 };
 
 export default function Workspace({ pageKey }: { pageKey: string }) {
+    if (pageKey === 'client-projects' || pageKey === 'provider-projects') {
+        return (
+            <ProjectTimeline
+                workspace={
+                    pageKey === 'client-projects' ? 'client' : 'provider'
+                }
+            />
+        );
+    }
+
     const page = workspacePages[pageKey];
 
     if (!page) {

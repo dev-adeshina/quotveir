@@ -81,7 +81,7 @@ export default function ProviderDashboard() {
                         action={
                             <Link
                                 href="/provider/invoices"
-                                className="text-sm font-medium text-brand-cobalt"
+                                className="text-base font-medium text-brand-cobalt"
                             >
                                 View all
                             </Link>
