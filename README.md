@@ -75,6 +75,23 @@ php artisan mail:verify recipient@example.com
 Provider failures are reported without exposing credentials, recipients, or raw
 provider responses.
 
+## Private file storage
+
+Uploaded files and generated documents use Laravel's `s3` filesystem disk as
+private object storage through any S3-compatible provider. Set
+`FILESYSTEM_DISK=s3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+`AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT`, and
+`AWS_USE_PATH_STYLE_ENDPOINT`; keep credentials out of version control.
+`.env.example` documents the variable names without values.
+
+The disk uses private visibility, permanent URLs are not configured, and
+storage failures raise exceptions instead of returning false. Use
+`App\Storage\PrivateObjectStorage` for owner-scoped uploads, metadata,
+deletes, and short-lived temporary access URLs. File validation uses detected
+content types and generates UUID-based storage keys, while
+`PrivateObjectPolicy` restricts access to the owning account. Supported file
+types are PDF, JPEG, PNG, and WebP up to 10 MB.
+
 Run the available checks before submitting changes:
 
 ```bash

@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Console\Commands\QueueWorkCommand;
+use App\Models\User;
+use App\Policies\PrivateObjectPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -32,6 +35,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Gate::define(PrivateObjectPolicy::ACCESS_ABILITY, function (User $user, string $storageKey): bool {
+            return (new PrivateObjectPolicy)->access($user, $storageKey);
+        });
 
         RateLimiter::for('login', function (Request $request) {
             $email = $request->input('email');
