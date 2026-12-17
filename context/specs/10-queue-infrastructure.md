@@ -1,21 +1,27 @@
 # Queue infrastructure
 
-> Feature-specific specification only. Follow the existing root `AGENT.md` and project context files. Do not recreate or override project-wide architecture, coding, UI, or workflow rules. Load this specification and only the dependency specifications required for this unit.
+> Feature-specific specification only. Follow the existing root `AGENTS.md` and project context files. Do not recreate or override project-wide architecture, coding, UI, or workflow rules. Load this specification and only the dependency specifications required for this unit.
 
 ## Purpose and scope
+
 Configure queue connection, workers, retry/backoff, timeout, failed-job recording, and retry operations. Prove dispatch/process/failure with a harmless test job.
 
 ## Explicit exclusions and constraints
+
 No business-specific email, notification, or automation jobs.
 
 ## Dependencies
+
 `07-laravel-react-application-foundation`, `08-mysql-database-foundation`
 
 ## Acceptance criteria
+
 Test job processes; retry and failed-job behavior are verified; configuration is environment-driven.
 
 ## Unit-specific tests
+
 Write and run tests for this unit's behavior, persistence, validation, authorization, failure paths, and relevant integration boundaries. Include:
+
 - Happy-path behavior and persisted result.
 - Invalid input and expected failure behavior.
 - Unauthorized and cross-account access attempts.
@@ -24,7 +30,9 @@ Write and run tests for this unit's behavior, persistence, validation, authoriza
 - Regression tests for every explicit exclusion or business rule above.
 
 ## Implementation boundary
+
 Implement this unit as a complete, independently verifiable slice. Include its interface where applicable, server-side rules, persistence where applicable, authorization, and unit-specific tests together. Verify infrastructure prerequisites before dependent features use them. Do not implement future units early.
 
 ## Documentation and progress
-Update `context/progress-tracker.md` after meaningful implementation progress, following the existing `AGENT.md`. Update another existing context document only if implementation genuinely changes architecture, product scope, or documented standards. Do not create duplicate project-wide context documents.
+
+Update `context/progress-tracker.md` after meaningful implementation progress, following the existing `AGENTS.md`. Update another existing context document only if implementation genuinely changes architecture, product scope, or documented standards. Do not create duplicate project-wide context documents.

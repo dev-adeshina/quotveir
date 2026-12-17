@@ -42,7 +42,7 @@ This web application helps independent service providers and businesses create, 
 1. After a quotation is accepted, Party A creates and publishes project milestones.
 2. Party A posts milestone updates, which may include descriptions, dates, checklists, photos, files, and links.
 3. Party B receives an in-app notification and, where configured, a no-reply email notification.
-4. Party B reviews the milestone and can approve it, comment, request changes, or skip it.
+4. Party B reviews the milestone and can approve it, comment, or request changes.
 5. A requested change reopens the milestone. Party A cannot mark a milestone complete on Party B’s behalf.
 6. Party B has three calendar days from the milestone’s submission for review to respond.
 7. If the deadline passes without approval, the milestone remains unapproved. Whether the next milestone can proceed depends on the payment conditions in the quotation. A milestone that depends on an unmet payment condition is paused; a milestone without that dependency may proceed.
@@ -83,7 +83,7 @@ This web application helps independent service providers and businesses create, 
 ### Project timelines and milestones
 
 - Timelines contain milestones with descriptions, dates, checklists, photos, files, and links.
-- Party A publishes milestone updates; Party B can comment, approve, request changes, or skip.
+- Party A publishes milestone updates; Party B can comment, approve, or request changes.
 - Party B’s approval is required to mark a milestone complete.
 - Milestone review deadlines are three calendar days from submission.
 - Payment dependencies between milestones follow the accepted quotation’s plan.
@@ -127,7 +127,7 @@ This web application helps independent service providers and businesses create, 
 - Service quotations, linked pre-acceptance revisions, and service invoices.
 - PDF generation and email delivery.
 - Email verification and time-limited, revocable, view-only access.
-- Project timelines, milestones, comments, approvals, change requests, skips, and project-specific chat.
+- Project timelines, milestones, comments, approvals, change requests, and project-specific chat.
 - External payment references, proof submissions, and provider payment verification.
 - In-app and no-reply email notifications.
 - Manual tax entry and selection of one currency per document.
@@ -157,7 +157,7 @@ This web application helps independent service providers and businesses create, 
 5. A client can request changes or reject a quotation; a provider can issue a linked replacement only before the quotation is accepted.
 6. The accepted quotation is preserved and its payment conditions determine when invoices are generated.
 7. A client can submit multiple payment proofs against an invoice, and the provider can mark each submission as verified or not verified.
-8. A provider can publish milestone updates, and a client can comment, approve, request changes, or skip a milestone.
+8. A provider can publish milestone updates, and a client can comment, approve, or request changes.
 9. Milestones are never treated as approved solely because the three-calendar-day review deadline passes.
 10. The system pauses a later milestone when its required payment condition is unmet and allows progression when the quotation plan does not make that payment a dependency.
 11. Project chat and notifications are scoped to the relevant project. Email notifications are no-reply messages linking back to the application.

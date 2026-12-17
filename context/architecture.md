@@ -2,20 +2,20 @@
 
 ## Stack
 
-| Layer | Technology | Role | Decision status |
-|---|---|---|---|
-| Application | Laravel / PHP | Monolithic backend: domain rules, web requests, authentication, document generation, notifications, and database access. | Agreed |
-| User interface | React | Provider and client application, built and deployed with the Laravel application. | Agreed |
-| Frontend build tooling | TBD | Builds React assets for the Laravel monolith. | Not selected |
-| ORM | Laravel Eloquent | PHP-native database access and model relationships. Keep one ORM in the Laravel application; do not add Prisma to this PHP monolith. | Recommended |
-| Relational database | MySQL | Persistent records for accounts, profiles, documents, projects, messages, payments, invitations, and audit events. | Agreed |
-| Real-time transport | Laravel Reverb, Laravel Echo | Broadcasts authorized project updates, chat events, and notifications to connected browsers. | Agreed |
-| Email delivery | Resend | Sends invitations, quotation and invoice emails, PDFs, and no-reply notifications. | Agreed |
-| PDF generation | Laravel-compatible PDF renderer | Produces quotation and invoice PDFs. Select the library before implementation. | Not selected |
-| Private file storage | Private object storage, preferably S3-compatible | Stores uploaded documents, photos, payment proofs, and generated PDF snapshots. Select the provider before implementation. | Proposed |
-| Queue and cache | Laravel database queue and database cache for initial deployment | Runs background jobs and holds temporary cache data without adding a separate Redis service initially. Revisit after load testing. | Proposed |
-| Hosting | VPS | Runs the Laravel application, database, queue worker, scheduler, and Reverb for the initial deployment. | Agreed |
-| AI | None | No AI model or AI-powered features are part of the current scope. | Agreed |
+| Layer                  | Technology                                                       | Role                                                                                                                                 | Decision status        |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Application            | Laravel / PHP                                                    | Monolithic backend: domain rules, web requests, authentication, document generation, notifications, and database access.             | Agreed                 |
+| User interface         | React                                                            | Provider and client application, built and deployed with the Laravel application.                                                    | Agreed                 |
+| Frontend build tooling | Vite with the Laravel Vite plugin                                | Builds React assets for the Laravel monolith.                                                                                        | Agreed                 |
+| ORM                    | Laravel Eloquent                                                 | PHP-native database access and model relationships. Keep one ORM in the Laravel application; do not add Prisma to this PHP monolith. | Recommended            |
+| Relational database    | MySQL                                                            | Persistent records for accounts, profiles, documents, projects, messages, payments, invitations, and audit events.                   | Agreed                 |
+| Real-time transport    | Laravel Reverb, Laravel Echo                                     | Broadcasts authorized project updates, chat events, and notifications to connected browsers.                                         | Agreed                 |
+| Email delivery         | Resend                                                           | Sends invitations, quotation and invoice emails, PDFs, and no-reply notifications.                                                   | Agreed                 |
+| PDF generation         | Laravel-compatible PDF renderer                                  | Produces quotation and invoice PDFs. Select the library before implementation.                                                       | Pending implementation |
+| Private file storage   | Private object storage, preferably S3-compatible                 | Stores uploaded documents, photos, payment proofs, and generated PDF snapshots. Select the provider before implementation.           | Proposed               |
+| Queue and cache        | Laravel database queue and database cache for initial deployment | Runs background jobs and holds temporary cache data without adding a separate Redis service initially. Revisit after load testing.   | Proposed               |
+| Hosting                | VPS                                                              | Runs the Laravel application, database, queue worker, scheduler, and Reverb for the initial deployment.                              | Agreed                 |
+| AI                     | None                                                             | No AI model or AI-powered features are part of the current scope.                                                                    | Agreed                 |
 
 Laravel Sanctum is a suitable option if the React interface communicates with Laravel as a first-party SPA: its cookie-based approach uses Laravel sessions and CSRF protection, and expects the SPA and backend to share a top-level domain. Reverb broadcasts through Laravel’s broadcasting system; private channels require authorization, which is important for project data.
 
@@ -74,13 +74,13 @@ tests/
 
 ## Storage Model
 
-| Data | Store | Examples and rules |
-|---|---|---|
-| Durable application records | MySQL | Users, profiles, service requests, quotes and versions, invoices, payment references and submissions, projects, milestones, comments, chat, notifications, invitation metadata, and audit events. |
-| File contents | Private object storage — provider TBD | Uploaded documents, project photos, payment proof, and generated PDF snapshots. Store file metadata and object keys in MySQL, not file bytes. |
-| Cache | Laravel cache — proposed database driver initially | Temporary or recomputable data only. Cache is never the source of truth for ownership, document status, payment verification, or milestone approval. |
-| Queue | Laravel queue — proposed database driver initially | Pending email/PDF jobs, notifications, and scheduled deadline processing. Queue jobs are operational work, not the canonical record of an action. |
-| Browser session | Secure Laravel session cookie | Authenticated session state. Do not store passwords, session credentials, or bearer access tokens in React local storage. |
+| Data                        | Store                                              | Examples and rules                                                                                                                                                                                |
+| --------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Durable application records | MySQL                                              | Users, profiles, service requests, quotes and versions, invoices, payment references and submissions, projects, milestones, comments, chat, notifications, invitation metadata, and audit events. |
+| File contents               | Private object storage — provider not selected     | Uploaded documents, project photos, payment proof, and generated PDF snapshots. Store file metadata and object keys in MySQL, not file bytes.                                                     |
+| Cache                       | Laravel cache — proposed database driver initially | Temporary or recomputable data only. Cache is never the source of truth for ownership, document status, payment verification, or milestone approval.                                              |
+| Queue                       | Laravel queue — proposed database driver initially | Pending email/PDF jobs, notifications, and scheduled deadline processing. Queue jobs are operational work, not the canonical record of an action.                                                 |
+| Browser session             | Secure Laravel session cookie                      | Authenticated session state. Do not store passwords, session credentials, or bearer access tokens in React local storage.                                                                         |
 
 ### Database records
 

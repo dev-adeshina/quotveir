@@ -39,4 +39,5 @@ Update this file after every meaningful implementation change.
 - Repo was a fresh Laravel + Inertia React starter with only a welcome page. Existing feature tests pass (`php artisan test --compact`).
 - Unit 01 verification: `npm run build`, `npm run types:check`, scoped `npx vp fmt --check resources/js resources/css vite.config.ts`, 19 Vitest prototype tests, 20 Pest tests, and Pint all pass.
 - Dev-mode check: dashboard HTML now server-renders with the expected styles and no Inertia SSR error; production CSS contains the specified typography tokens.
-- Full `npm run check` still reports pre-existing formatting issues in context Markdown only; implementation files are clean.
+- Markdown verification: `npm run check` passes formatting and lint checks across the project.
+- Markdown cleanup: corrected the root guidance reference, milestone review terminology, and architecture/frontend tooling entries; replaced the placeholder README with project setup and verification notes.
