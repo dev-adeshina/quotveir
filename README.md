@@ -104,6 +104,22 @@ bytes, optionally specifying a supported paper size and portrait or landscape
 orientation. The renderer is stateless and reusable across requests; business
 templates and delivery belong to later units.
 
+## Guest access
+
+Guest access grants are issued and checked through
+`App\Domain\Access\GuestAccessService`. Each grant targets one invited email
+address and a generic scope type and identifier. Tokens are generated from 32
+random bytes, returned once for delivery, and stored only as SHA-256 hashes in
+`guest_access_grants`.
+
+Recipient email verification is required before read access. Verification and
+read authorization must match the invited email address and scope; grants
+expire three calendar days after they are sent and can be revoked early.
+Verification and revocation are idempotent, read access is enforced by
+`GuestAccessGrantPolicy`, and guest access never authorizes writes or
+attachments. Quotation and invoice templates, delivery, HTTP routes, and
+attachments belong to later units.
+
 Run the available checks before submitting changes:
 
 ```bash
