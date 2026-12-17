@@ -6,8 +6,22 @@ Route::inertia('/', 'welcome')->name('home');
 
 // UI prototype routes. These render mock React screens only; no backend
 // behavior, authentication, persistence, or state-changing endpoints exist.
-Route::inertia('/prototype/identity', 'prototype/identity')
-    ->name('prototype.identity');
+Route::inertia('/login', 'prototype/identity')->name('login');
+Route::inertia('/register', 'prototype/identity')->name('register');
+Route::inertia('/email/verification-notice', 'prototype/identity')
+    ->name('verification.notice');
+Route::inertia('/email/verification-result', 'prototype/identity')
+    ->name('verification.result');
+Route::inertia('/password/forgot', 'prototype/identity')
+    ->name('password.request');
+Route::inertia('/password/recovery-result', 'prototype/identity')
+    ->name('password.recovery-result');
+Route::inertia('/dashboard/start', 'prototype/identity')
+    ->name('dashboard.start');
+Route::inertia('/dashboard/profiles', 'prototype/identity')
+    ->name('dashboard.profiles');
+Route::inertia('/provider/dashboard/business-profile', 'prototype/identity')
+    ->name('provider.dashboard.business-profile');
 
 Route::inertia('/client/dashboard', 'client/dashboard')->name('client.dashboard');
 Route::inertia('/client/requests', 'workspace', ['pageKey' => 'client-requests'])

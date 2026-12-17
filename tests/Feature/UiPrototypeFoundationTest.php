@@ -38,14 +38,18 @@ test('renders every in-scope provider workspace route', function (string $routeN
     ['provider.notifications', 'provider-notifications'],
 ]);
 
-test('renders dashboard and identity entry screens', function (string $routeName, string $component) {
+test('renders dashboard, account, and identity screens', function (string $routeName, string $component) {
     $this->get(route($routeName))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component($component));
 })->with([
     ['client.dashboard', 'client/dashboard'],
     ['provider.dashboard', 'provider/dashboard'],
-    ['prototype.identity', 'prototype/identity'],
+    ['dashboard.start', 'prototype/identity'],
+    ['dashboard.profiles', 'prototype/identity'],
+    ['provider.dashboard.business-profile', 'prototype/identity'],
+    ['login', 'prototype/identity'],
+    ['register', 'prototype/identity'],
 ]);
 
 test('does not expose state-changing prototype endpoints', function () {

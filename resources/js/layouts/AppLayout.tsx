@@ -160,8 +160,13 @@ export function AppLayout({
     actions?: ReactNode;
 }) {
     const { url } = usePage();
-    const [role, setRole] = useState<Role>(mockUser.activeRole);
+    const role: Role = url.startsWith('/client/')
+        ? 'client'
+        : url.startsWith('/provider/')
+          ? 'provider'
+          : mockUser.activeRole;
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
     return (
         <div className="min-h-screen bg-canvas">
@@ -197,11 +202,12 @@ export function AppLayout({
 
                     <div className="hidden items-center gap-1 rounded-lg bg-surface-subtle p-1 sm:flex">
                         {(['client', 'provider'] as const).map((option) => (
-                            <button
+                            <Link
                                 key={option}
-                                type="button"
-                                onClick={() => setRole(option)}
-                                aria-pressed={role === option}
+                                href={`/${option}/dashboard`}
+                                aria-current={
+                                    role === option ? 'page' : undefined
+                                }
                                 className={cn(
                                     'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
                                     role === option
@@ -210,7 +216,7 @@ export function AppLayout({
                                 )}
                             >
                                 {roleLabels[option]}
-                            </button>
+                            </Link>
                         ))}
                     </div>
 
@@ -223,28 +229,76 @@ export function AppLayout({
                         <span className="absolute top-1 right-1 size-2 rounded-full bg-status-danger" />
                     </Link>
 
-                    <div className="flex items-center gap-2 border-l border-border-default pl-3">
-                        <span className="hidden text-right sm:block">
-                            <span className="block text-sm font-medium text-text-primary">
-                                {mockUser.name}
+                    <div className="relative border-l border-border-default pl-3">
+                        <button
+                            type="button"
+                            aria-label="Open account menu"
+                            aria-haspopup="menu"
+                            aria-expanded={accountMenuOpen}
+                            onClick={() =>
+                                setAccountMenuOpen((isOpen) => !isOpen)
+                            }
+                            className="flex items-center gap-2 rounded-md p-1.5 text-left hover:bg-surface-hover"
+                        >
+                            <span className="hidden text-right sm:block">
+                                <span className="block text-sm font-medium text-text-primary">
+                                    {mockUser.name}
+                                </span>
+                                <span className="block text-xs text-text-muted">
+                                    {mockUser.email}
+                                </span>
                             </span>
-                            <span className="block text-xs text-text-muted">
-                                {mockUser.email}
+                            <span className="flex size-8 items-center justify-center rounded-full bg-accent-cognac-soft text-xs font-semibold text-accent-cognac-strong">
+                                AM
                             </span>
-                        </span>
-                        <span className="flex size-8 items-center justify-center rounded-full bg-accent-cognac-soft text-xs font-semibold text-accent-cognac-strong">
-                            AM
-                        </span>
+                        </button>
+                        {accountMenuOpen && (
+                            <div
+                                role="menu"
+                                aria-label="Account"
+                                className="absolute top-full right-0 z-50 mt-2 grid w-64 gap-1 rounded-lg border border-border-default bg-surface p-2 shadow-lg"
+                            >
+                                <p className="px-3 py-2 text-sm font-medium text-text-primary">
+                                    {mockUser.name}
+                                    <span className="block text-xs font-normal text-text-muted">
+                                        {mockUser.email}
+                                    </span>
+                                </p>
+                                <Link
+                                    href="/dashboard/profiles"
+                                    role="menuitem"
+                                    onClick={() => setAccountMenuOpen(false)}
+                                    className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                >
+                                    Profiles and role
+                                </Link>
+                                <Link
+                                    href="/provider/dashboard/business-profile"
+                                    role="menuitem"
+                                    onClick={() => setAccountMenuOpen(false)}
+                                    className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                >
+                                    Provider business profile
+                                </Link>
+                                <Link
+                                    href="/login"
+                                    role="menuitem"
+                                    onClick={() => setAccountMenuOpen(false)}
+                                    className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                >
+                                    Sign out (prototype)
+                                </Link>
+                            </div>
+                        )}
                     </div>
                 </header>
 
                 <div className="flex items-center gap-2 border-b border-border-default bg-canvas px-4 py-2 sm:hidden">
                     {(['client', 'provider'] as const).map((option) => (
-                        <button
+                        <Link
                             key={option}
-                            type="button"
-                            onClick={() => setRole(option)}
-                            aria-pressed={role === option}
+                            href={`/${option}/dashboard`}
+                            aria-current={role === option ? 'page' : undefined}
                             className={cn(
                                 'flex-1 rounded-md border px-3 py-1.5 text-sm font-medium',
                                 role === option
@@ -253,7 +307,7 @@ export function AppLayout({
                             )}
                         >
                             {roleLabels[option]}
-                        </button>
+                        </Link>
                     ))}
                 </div>
 

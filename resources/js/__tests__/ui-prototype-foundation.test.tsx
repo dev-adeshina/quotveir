@@ -101,7 +101,7 @@ describe('prototype navigation frame', () => {
         expect(markup).toContain('sm:px-6');
     });
 
-    it('keeps prototype role state local and does not render credential controls', () => {
+    it('marks the active workspace role and keeps credentials out of the shell', () => {
         inertiaState.url = '/provider/dashboard';
 
         const markup = renderToStaticMarkup(
@@ -110,7 +110,7 @@ describe('prototype navigation frame', () => {
             </AppLayout>,
         );
 
-        expect(markup).toContain('aria-pressed="true"');
+        expect(markup).toContain('aria-current="page"');
         expect(markup).not.toContain('<form');
         expect(markup).not.toContain('password');
         expect(markup).not.toContain('token');
@@ -241,6 +241,17 @@ describe('project timeline visual pattern', () => {
             markup.indexOf('Development handoff'),
         );
         expect(markup).toContain('Payment-dependent milestone');
+    });
+
+    it('shows landing page entry points for sign-in and registration', () => {
+        inertiaState.url = '/';
+
+        const markup = renderToStaticMarkup(<Welcome />);
+
+        expect(markup).toContain('Good work starts with clarity.');
+        expect(markup).toContain('href="/login"');
+        expect(markup).toContain('href="/register"');
+        expect(markup).toContain('aria-label="Main navigation"');
     });
 
     it('reuses the timeline pattern on the landing page', () => {

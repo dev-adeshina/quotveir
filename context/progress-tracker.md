@@ -8,7 +8,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Goal
 
-- Unit 01 is implemented and verified; prepare to start Unit 02.
+- Unit 02 — Identity and profile screens (complete).
 
 ## Completed
 
@@ -16,18 +16,19 @@ Update this file after every meaningful implementation change.
 - Dashboard CSS adjustment: mapped the typography tokens from `context/ui-context.md` into Tailwind, made the Inertia app entry SSR-safe, and fixed the desktop sidebar so the top nav bar stays at the top of the dashboard content instead of being pushed below the sidebar.
 - Added a static, reusable timeline visual pattern and applied it to both client and provider project workspaces using isolated mock milestones.
 - Reused the timeline pattern on the landing page as a static preview driven by the same mock milestone data.
+- Unit 02 — Identity and profile screens (`context/specs/02-ui-identity-and-profile-screens.md`): mock identity forms and validation, verification/recovery previews, dashboard Start and profile selection, provider business profile, and account navigation. The landing page and public sign-in/registration screens use a shared editorial visual direction. All flows remain mock-only.
 
 ## In Progress
 
-- None. Unit 01 was marked in progress before implementation and is now complete.
+- None.
 
 ## Next Up
 
-- Unit 02 — Identity and profile screens.
+- Unit 03 — Client and provider workspaces.
 
 ## Open Questions
 
-- None blocking Unit 01.
+- None blocking Unit 02 completion.
 
 ## Architecture Decisions
 
@@ -41,3 +42,5 @@ Update this file after every meaningful implementation change.
 - Dev-mode check: dashboard HTML now server-renders with the expected styles and no Inertia SSR error; production CSS contains the specified typography tokens.
 - Markdown verification: `npm run check` passes formatting and lint checks across the project.
 - Markdown cleanup: corrected the root guidance reference, milestone review terminology, and architecture/frontend tooling entries; replaced the placeholder README with project setup and verification notes.
+- Landing page refreshed with a responsive editorial hero inspired by the supplied reference; sign-in and registration remain prominent, and prototype navigation and timeline preview are retained below it.
+- Sign-in and registration use the same editorial visual style, while verification and recovery retain the standard auth layout.
