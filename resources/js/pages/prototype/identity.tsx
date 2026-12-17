@@ -1,5 +1,6 @@
-import { Link, router, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { store as loginStore } from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -101,6 +102,7 @@ function IdentityField({
     label,
     type = 'text',
     autoComplete,
+    name,
     value,
     onChange,
     error,
@@ -111,6 +113,7 @@ function IdentityField({
     label: string;
     type?: 'text' | 'email' | 'password';
     autoComplete?: string;
+    name?: string;
     value: string;
     onChange: (value: string) => void;
     error?: string;
@@ -127,7 +130,7 @@ function IdentityField({
             </label>
             <input
                 id={id}
-                name={id}
+                name={name ?? id}
                 type={type}
                 autoComplete={autoComplete}
                 value={value}
@@ -190,17 +193,20 @@ function IdentityPanel({
 function PrimaryButton({
     children,
     type = 'button',
+    disabled = false,
     onClick,
 }: {
     children: ReactNode;
     type?: 'button' | 'submit';
+    disabled?: boolean;
     onClick?: () => void;
 }) {
     return (
         <button
             type={type}
+            disabled={disabled}
             onClick={onClick}
-            className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
+            className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
             {children}
         </button>
@@ -215,23 +221,16 @@ export default function IdentityPrototype() {
     const [name, setName] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const loginForm = useForm({ email: '', password: '' });
     const [businessName, setBusinessName] = useState('Avery Morgan Studio');
     const [businessSaved, setBusinessSaved] = useState(false);
 
     function submitSignIn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const nextErrors: IdentityErrors = {
-            email: validateIdentityEmail(email),
-            password: validateMockPassword(password),
-        };
-        setErrors(nextErrors);
-
-        if (Object.values(nextErrors).some(Boolean)) {
-            return;
-        }
-
-        router.visit(screenPaths.welcome);
+        loginForm.post(loginStore.url(), {
+            onSuccess: () => loginForm.reset('password'),
+        });
     }
 
     function submitRegistration(event: FormEvent<HTMLFormElement>) {
@@ -301,7 +300,9 @@ export default function IdentityPrototype() {
                 description={
                     isDashboardScreen
                         ? 'Manage your account and profiles from the workspace dashboard.'
-                        : 'Sign-in, registration, verification, and recovery are shown before entering the dashboard. Nothing is sent or saved.'
+                        : screen === 'sign-in'
+                          ? 'Sign in to an existing account. Registration, verification, and password recovery remain prototypes.'
+                          : 'Registration, verification, and recovery are shown as prototypes. Nothing is sent or saved.'
                 }
             />
 
@@ -360,30 +361,41 @@ export default function IdentityPrototype() {
             {screen === 'sign-in' && (
                 <IdentityPanel
                     title="Sign in"
-                    description="Enter sample details to continue to the dashboard. No credentials are checked or transmitted."
+                    description="Enter the credentials for your existing account."
                     emphasized
                 >
                     <form onSubmit={submitSignIn} className="grid gap-4">
                         <IdentityField
                             id="sign-in-email"
+                            name="email"
                             label="Email address"
                             type="email"
                             autoComplete="email"
-                            value={email}
-                            onChange={setEmail}
-                            error={errors.email}
+                            value={loginForm.data.email}
+                            onChange={(value) =>
+                                loginForm.setData('email', value)
+                            }
+                            error={loginForm.errors.email}
                         />
                         <IdentityField
                             id="sign-in-password"
+                            name="password"
                             label="Password"
                             type="password"
                             autoComplete="current-password"
-                            value={password}
-                            onChange={setPassword}
-                            error={errors.password}
+                            value={loginForm.data.password}
+                            onChange={(value) =>
+                                loginForm.setData('password', value)
+                            }
+                            error={loginForm.errors.password}
                         />
-                        <PrimaryButton type="submit">
-                            Continue to dashboard
+                        <PrimaryButton
+                            type="submit"
+                            disabled={loginForm.processing}
+                        >
+                            {loginForm.processing
+                                ? 'Signing in…'
+                                : 'Continue to dashboard'}
                         </PrimaryButton>
                         <Link
                             href={screenPaths['password-recovery']}

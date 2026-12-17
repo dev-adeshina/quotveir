@@ -1,12 +1,23 @@
 <?php
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 // UI prototype routes. These render mock React screens only; no backend
-// behavior, authentication, persistence, or state-changing endpoints exist.
-Route::inertia('/login', 'prototype/identity')->name('login');
+// business behavior or persistence exists.
+Route::middleware('guest')->group(function () {
+    Route::inertia('/login', 'prototype/identity')->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:login')
+        ->name('login.store');
+});
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
 Route::inertia('/register', 'prototype/identity')->name('register');
 Route::inertia('/email/verification-notice', 'prototype/identity')
     ->name('verification.notice');

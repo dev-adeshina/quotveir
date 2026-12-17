@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { destroy as destroySession } from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
 import { Badge } from '@/components/ui/Badge';
 import {
     clientNavigation,
@@ -161,7 +162,8 @@ export function AppLayout({
     description?: string;
     actions?: ReactNode;
 }) {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const account = props.auth.user ?? mockUser;
     const role: Role = url.startsWith('/client/')
         ? 'client'
         : url.startsWith('/provider/')
@@ -244,10 +246,10 @@ export function AppLayout({
                         >
                             <span className="hidden text-right sm:block">
                                 <span className="block text-sm font-medium text-text-primary">
-                                    {mockUser.name}
+                                    {account.name}
                                 </span>
                                 <span className="block text-xs text-text-muted">
-                                    {mockUser.email}
+                                    {account.email}
                                 </span>
                             </span>
                             <span className="flex size-8 items-center justify-center rounded-full bg-accent-cognac-soft text-xs font-semibold text-accent-cognac-strong">
@@ -261,9 +263,9 @@ export function AppLayout({
                                 className="absolute top-full right-0 z-50 mt-2 grid w-64 gap-1 rounded-lg border border-border-default bg-surface p-2 shadow-lg"
                             >
                                 <p className="px-3 py-2 text-sm font-medium text-text-primary">
-                                    {mockUser.name}
+                                    {account.name}
                                     <span className="block text-xs font-normal text-text-muted">
-                                        {mockUser.email}
+                                        {account.email}
                                     </span>
                                 </p>
                                 <Link
@@ -282,14 +284,31 @@ export function AppLayout({
                                 >
                                     Provider business profile
                                 </Link>
-                                <Link
-                                    href="/login"
-                                    role="menuitem"
-                                    onClick={() => setAccountMenuOpen(false)}
-                                    className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-hover"
-                                >
-                                    Sign out (prototype)
-                                </Link>
+                                {props.auth.user ? (
+                                    <Link
+                                        href={destroySession.url()}
+                                        method="post"
+                                        as="button"
+                                        role="menuitem"
+                                        onClick={() =>
+                                            setAccountMenuOpen(false)
+                                        }
+                                        className="rounded-md px-3 py-2 text-left text-sm text-text-secondary hover:bg-surface-hover"
+                                    >
+                                        Sign out
+                                    </Link>
+                                ) : (
+                                    <Link
+                                        href="/login"
+                                        role="menuitem"
+                                        onClick={() =>
+                                            setAccountMenuOpen(false)
+                                        }
+                                        className="rounded-md px-3 py-2 text-sm text-text-secondary hover:bg-surface-hover"
+                                    >
+                                        Sign in
+                                    </Link>
+                                )}
                             </div>
                         )}
                     </div>

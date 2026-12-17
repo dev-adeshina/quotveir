@@ -4,11 +4,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Application foundation and data persistence
+- Authentication and authorization foundation
 
 ## Current Goal
 
-- Unit 08 — MySQL database foundation (completed).
+- Unit 09 — Authentication and authorization foundation (completed).
 
 ## Completed
 
@@ -23,6 +23,7 @@ Update this file after every meaningful implementation change.
 - Unit 06 — UI prototype journey and review (`context/specs/06-ui-prototype-journey-and-review.md`): connected request responses to quotations/invoices, quotation acceptance to project creation, invoice send and local payment-proof submission/verification to milestone state, and milestone review, chat, and role-specific notifications. Dashboards reflect the shared mock state and keep drafts private from client views. The full journey remains in memory and resets on reload; no Laravel integration, real payment processing, file uploads, or automatic milestone advancement.
 - Unit 07 — Laravel/React application foundation (`context/specs/07-laravel-react-application-foundation.md`): registered a stateless `/api/health` endpoint, added its generated Wayfinder route and a typed same-origin React request client, and displayed connection state on the landing page. Updated the environment example with the Quotveir app name. No domain tables, business workflows, or secrets were added.
 - Unit 08 — MySQL database foundation (`context/specs/08-mysql-database-foundation.md`): configured MySQL as the application default and in `.env.example`, verified connection to the local `quotveir` database, applied and rolled back the existing baseline migrations, and verified MySQL transaction commit/rollback behavior. Feature tests remain isolated on in-memory SQLite with lazy database refresh. No domain tables were introduced; local credentials remain in the ignored `.env`.
+- Unit 09 — Authentication and authorization foundation (`context/specs/09-authentication-and-authorization-foundation.md`): added rate-limited session login/logout with session rotation and invalidation, secure production session cookies, CSRF-protected Inertia requests, hashed-password verification, safe shared identity props, and a self-only user policy. Registration, profile/team workflows, and domain permissions remain excluded.
 
 ## In Progress
 
@@ -42,6 +43,7 @@ Update this file after every meaningful implementation change.
 - Prototype routes are established now for all in-scope workspaces; future units will replace placeholder screens with specified mock flows.
 - Unit 07 uses a stateless, same-origin API request boundary with a generated Wayfinder route. The health response exposes only a generic status; the prototype remains mock-only and no domain persistence was introduced.
 - Unit 08 uses MySQL with `utf8mb4`, `utf8mb4_unicode_ci`, and strict mode for local application data; PHPUnit remains isolated on in-memory SQLite. The local MySQL database has Laravel's existing baseline migrations applied to support database-backed sessions; no feature-domain schema was added.
+- Unit 09 uses Laravel's web session guard and Eloquent user provider. Login rotates the session identifier, logout invalidates the session, and Inertia shares only the user's id, name, and email. User-policy discovery supports self-account authorization without adding domain permissions.
 
 ## Session Notes
 
@@ -59,3 +61,4 @@ Update this file after every meaningful implementation change.
 - Unit 07 verification: 26 Laravel tests (191 assertions), 75 frontend tests, TypeScript, formatting/lint, and production build pass. `composer run dev` started Laravel and Vite on 8001 and 5174 because the default ports were occupied; `/api/health` and the Vite entry module returned 200, and the browser displayed “Backend connected.” `.env` remains ignored and unchanged; the build retains the existing optional `fontaine` notice.
 - Unit 08 verification: Laravel connected to MySQL 8.4 on the local `quotveir` schema. The three existing baseline migrations applied and rolled back; the schema was left with only the migration repository and none of the excluded domain tables. An InnoDB temporary-table probe verified committed writes persist and failed transactions roll back. All 29 Laravel tests (201 assertions), PHPStan with a 512 MB limit, Pint, frontend formatting/lint, and TypeScript checks pass. No secrets or domain migrations were committed.
 - Unit 08 runtime follow-up: reapplied the existing baseline migrations after rollback so Laravel's configured database session driver has its required `sessions` table. The home page and `/api/health` both returned HTTP 200. The database contains only Laravel starter tables; no feature-domain schema or credentials were committed.
+- Unit 09 verification: all 42 Laravel tests (271 assertions), PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass. Live web middleware checks confirmed a missing CSRF token returns 419, a valid token reaches login validation, and session cookies are HttpOnly and SameSite=Lax.
