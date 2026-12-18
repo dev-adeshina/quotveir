@@ -8,7 +8,9 @@ use App\Models\User;
 use App\Policies\GuestAccessGrantPolicy;
 use App\Policies\PrivateObjectPolicy;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -46,9 +48,19 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', function (Request $request) {
             $email = $request->input('email');
-            $key = is_string($email) ? Str::lower($email) : '';
+            $key = is_string($email) ? Str::lower(trim($email)) : '';
 
             return Limit::perMinute(5)->by(Str::transliterate($key.'|'.$request->ip()));
+        });
+
+        RedirectIfAuthenticated::redirectUsing(function (Request $request): string {
+            $user = $request->user();
+
+            if ($user instanceof MustVerifyEmail && ! $user->hasVerifiedEmail()) {
+                return route('verification.notice');
+            }
+
+            return route('home');
         });
     }
 

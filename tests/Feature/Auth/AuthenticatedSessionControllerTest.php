@@ -152,7 +152,41 @@ it('issues a CSRF cookie and keeps login writes in the protected web middleware 
         ->toContain(PreventRequestForgery::class);
 });
 
-it('does not add registration or password recovery write endpoints', function () {
-    $this->post('/register')->assertMethodNotAllowed();
-    $this->post('/password/forgot')->assertMethodNotAllowed();
+it('normalizes email addresses during sign-in', function () {
+    $user = User::factory()->create([
+        'email' => 'owner@example.com',
+        'password' => 'correct-horse-battery-staple',
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => '  OWNER@Example.COM  ',
+        'password' => 'correct-horse-battery-staple',
+    ])->assertRedirect(route('home'));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+it('redirects an unverified account to the verification notice after sign-in', function () {
+    $user = User::factory()->unverified()->create([
+        'password' => 'correct-horse-battery-staple',
+    ]);
+
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'correct-horse-battery-staple',
+    ])->assertRedirect(route('verification.notice'));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+it('redirects authenticated unverified accounts away from guest pages', function () {
+    $user = User::factory()->unverified()->create();
+
+    $this->actingAs($user)
+        ->get(route('login'))
+        ->assertRedirect(route('verification.notice'));
+
+    $this->actingAs($user)
+        ->get(route('register'))
+        ->assertRedirect(route('verification.notice'));
 });

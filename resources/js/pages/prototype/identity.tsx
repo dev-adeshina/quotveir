@@ -1,6 +1,13 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { store as loginStore } from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
+import {
+    destroy as logoutSession,
+    store as loginStore,
+} from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
+import { store as resendVerification } from '@/actions/App/Http/Controllers/Auth/EmailVerificationNotificationController';
+import { store as updatePassword } from '@/actions/App/Http/Controllers/Auth/NewPasswordController';
+import { store as requestPasswordReset } from '@/actions/App/Http/Controllers/Auth/PasswordResetLinkController';
+import { store as registerStore } from '@/actions/App/Http/Controllers/Auth/RegisteredUserController';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
@@ -11,9 +18,8 @@ type IdentityScreen =
     | 'sign-in'
     | 'create-account'
     | 'verification-notice'
-    | 'verification-result'
     | 'password-recovery'
-    | 'recovery-result'
+    | 'reset-password'
     | 'profiles'
     | 'business-profile';
 
@@ -21,7 +27,19 @@ type IdentityErrors = Partial<
     Record<'name' | 'email' | 'password' | 'businessName', string>
 >;
 
-const screens: { id: IdentityScreen; label: string }[] = [
+type IdentityPageProps = {
+    auth?: {
+        user: { id: number; name: string; email: string } | null;
+    };
+    status?: string | null;
+    token?: string;
+    email?: string;
+};
+
+const screens: {
+    id: Exclude<IdentityScreen, 'reset-password'>;
+    label: string;
+}[] = [
     { id: 'welcome', label: 'Start' },
     { id: 'sign-in', label: 'Sign in' },
     { id: 'create-account', label: 'Create account' },
@@ -31,20 +49,22 @@ const screens: { id: IdentityScreen; label: string }[] = [
     { id: 'business-profile', label: 'Business profile' },
 ];
 
-const screenPaths: Record<IdentityScreen, string> = {
+const screenPaths: Record<Exclude<IdentityScreen, 'reset-password'>, string> = {
     welcome: '/dashboard/start',
     'sign-in': '/login',
     'create-account': '/register',
     'verification-notice': '/email/verification-notice',
-    'verification-result': '/email/verification-result',
     'password-recovery': '/password/forgot',
-    'recovery-result': '/password/recovery-result',
     profiles: '/dashboard/profiles',
     'business-profile': '/provider/dashboard/business-profile',
 };
 
 export function getInitialIdentityScreen(url: string): IdentityScreen {
     const path = new URL(url, 'http://quotveir.test').pathname;
+
+    if (path.startsWith('/password/reset/')) {
+        return 'reset-password';
+    }
 
     switch (path) {
         case screenPaths.welcome:
@@ -55,12 +75,8 @@ export function getInitialIdentityScreen(url: string): IdentityScreen {
             return 'create-account';
         case screenPaths['verification-notice']:
             return 'verification-notice';
-        case screenPaths['verification-result']:
-            return 'verification-result';
         case screenPaths['password-recovery']:
             return 'password-recovery';
-        case screenPaths['recovery-result']:
-            return 'recovery-result';
         case screenPaths.profiles:
             return 'profiles';
         case screenPaths['business-profile']:
@@ -68,33 +84,6 @@ export function getInitialIdentityScreen(url: string): IdentityScreen {
         default:
             return 'welcome';
     }
-}
-
-export function validateIdentityEmail(email: string): string | undefined {
-    if (!email.trim()) {
-        return 'Enter your email address.';
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        return 'Enter a valid email address.';
-    }
-
-    return undefined;
-}
-
-export function validateMockPassword(
-    password: string,
-    minimumLength = 1,
-): string | undefined {
-    if (!password) {
-        return 'Enter a password.';
-    }
-
-    if (password.length < minimumLength) {
-        return `Use at least ${minimumLength} characters.`;
-    }
-
-    return undefined;
 }
 
 function IdentityField({
@@ -190,6 +179,27 @@ function IdentityPanel({
     );
 }
 
+function StatusMessage({
+    tone = 'success',
+    children,
+}: {
+    tone?: 'success' | 'warning';
+    children: ReactNode;
+}) {
+    return (
+        <p
+            role="status"
+            className={`rounded-md border p-3 text-sm leading-relaxed ${
+                tone === 'warning'
+                    ? 'border-status-warning/30 bg-status-warning-soft text-status-warning'
+                    : 'border-status-success/30 bg-status-success-soft text-status-success'
+            }`}
+        >
+            {children}
+        </p>
+    );
+}
+
 function PrimaryButton({
     children,
     type = 'button',
@@ -214,51 +224,75 @@ function PrimaryButton({
 }
 
 export default function IdentityPrototype() {
-    const { url } = usePage();
+    const { url, props } = usePage();
+    const pageProps = props as IdentityPageProps;
     const screen = getInitialIdentityScreen(url);
     const [errors, setErrors] = useState<IdentityErrors>({});
     const [selectedRole, setSelectedRole] = useState<Role>(mockUser.activeRole);
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const loginForm = useForm({ email: '', password: '' });
     const [businessName, setBusinessName] = useState('Avery Morgan Studio');
     const [businessSaved, setBusinessSaved] = useState(false);
+
+    const loginForm = useForm({
+        email: '',
+        password: '',
+    });
+    const registrationForm = useForm({
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
+    const recoveryForm = useForm({
+        email: '',
+    });
+    const resetForm = useForm({
+        token: pageProps.token ?? '',
+        email: pageProps.email ?? '',
+        password: '',
+        password_confirmation: '',
+    });
+    const resendForm = useForm({});
+
+    const status = pageProps.status;
+    const accountName = pageProps.auth?.user?.name ?? mockUser.name;
+    const accountEmail = pageProps.auth?.user?.email;
 
     function submitSignIn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         loginForm.post(loginStore.url(), {
-            onSuccess: () => loginForm.reset('password'),
+            onFinish: () => loginForm.reset('password'),
         });
     }
 
     function submitRegistration(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const nextErrors: IdentityErrors = {
-            name: name.trim() ? undefined : 'Enter your name.',
-            email: validateIdentityEmail(email),
-            password: validateMockPassword(password, 8),
-        };
-        setErrors(nextErrors);
-
-        if (Object.values(nextErrors).some(Boolean)) {
-            return;
-        }
-
-        router.visit(screenPaths['verification-notice']);
+        registrationForm.post(registerStore.url(), {
+            onFinish: () =>
+                registrationForm.reset('password', 'password_confirmation'),
+        });
     }
 
     function submitRecovery(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const emailError = validateIdentityEmail(email);
-        setErrors({ email: emailError });
+        recoveryForm.post(requestPasswordReset.url());
+    }
 
-        if (!emailError) {
-            router.visit(screenPaths['recovery-result']);
-        }
+    function submitResetPassword(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        resetForm.post(updatePassword.url(), {
+            onFinish: () =>
+                resetForm.reset('password', 'password_confirmation'),
+        });
+    }
+
+    function submitVerificationResend() {
+        resendForm.post(resendVerification.url(), {
+            preserveScroll: true,
+        });
     }
 
     function submitBusinessProfile(event: FormEvent<HTMLFormElement>) {
@@ -288,21 +322,31 @@ export default function IdentityPrototype() {
               ? 'Profiles and role'
               : screen === 'business-profile'
                 ? 'Provider business profile'
-                : 'Identity and profiles';
+                : screen === 'verification-notice'
+                  ? 'Verify your email'
+                  : screen === 'password-recovery'
+                    ? 'Reset your password'
+                    : screen === 'reset-password'
+                      ? 'Choose a new password'
+                      : 'Account access';
 
     const content = (
         <div className="space-y-6">
             <PageHeader
-                eyebrow={
-                    isDashboardScreen ? 'ACCOUNT' : 'ACCOUNT ACCESS · PROTOTYPE'
-                }
+                eyebrow={isDashboardScreen ? 'ACCOUNT' : 'ACCOUNT ACCESS'}
                 title={pageTitle}
                 description={
                     isDashboardScreen
                         ? 'Manage your account and profiles from the workspace dashboard.'
                         : screen === 'sign-in'
-                          ? 'Sign in to an existing account. Registration, verification, and password recovery remain prototypes.'
-                          : 'Registration, verification, and recovery are shown as prototypes. Nothing is sent or saved.'
+                          ? 'Sign in to an existing account.'
+                          : screen === 'create-account'
+                            ? 'Create your account and verify your email address.'
+                            : screen === 'verification-notice'
+                              ? 'Confirm the email address linked to your account.'
+                              : screen === 'reset-password'
+                                ? 'Enter a new password for your account.'
+                                : 'Request a password reset link by email.'
                 }
             />
 
@@ -310,7 +354,7 @@ export default function IdentityPrototype() {
                 aria-label={
                     isDashboardScreen
                         ? 'Account dashboard'
-                        : 'Identity prototype screens'
+                        : 'Account access screens'
                 }
                 className="flex flex-wrap gap-2"
             >
@@ -338,9 +382,21 @@ export default function IdentityPrototype() {
 
             {screen === 'welcome' && (
                 <IdentityPanel
-                    title={`Welcome, ${mockUser.name}`}
-                    description="You are viewing the signed-in dashboard prototype. Choose a workspace or manage your profiles."
+                    title={`Welcome, ${accountName}`}
+                    description="This is your account dashboard preview. Profile selection is still a prototype for a later unit."
                 >
+                    {accountEmail && (
+                        <p className="mb-4 text-sm text-text-secondary">
+                            Signed in as {accountEmail}.
+                        </p>
+                    )}
+                    {status === 'email-verified' && (
+                        <div className="mb-4">
+                            <StatusMessage>
+                                Your email address has been verified.
+                            </StatusMessage>
+                        </div>
+                    )}
                     <div className="grid gap-3 sm:grid-cols-2">
                         <Link
                             href="/client/dashboard"
@@ -365,6 +421,13 @@ export default function IdentityPrototype() {
                     emphasized
                 >
                     <form onSubmit={submitSignIn} className="grid gap-4">
+                        {status && (
+                            <StatusMessage>
+                                {status === 'passwords.reset'
+                                    ? 'Your password has been reset. Sign in with your new password.'
+                                    : status}
+                            </StatusMessage>
+                        )}
                         <IdentityField
                             id="sign-in-email"
                             name="email"
@@ -397,12 +460,20 @@ export default function IdentityPrototype() {
                                 ? 'Signing in…'
                                 : 'Continue to dashboard'}
                         </PrimaryButton>
-                        <Link
-                            href={screenPaths['password-recovery']}
-                            className="justify-self-start text-sm font-medium text-brand-cobalt hover:underline"
-                        >
-                            Forgot password?
-                        </Link>
+                        <div className="flex flex-wrap justify-between gap-3 text-sm">
+                            <Link
+                                href={screenPaths['password-recovery']}
+                                className="font-medium text-brand-cobalt hover:underline"
+                            >
+                                Forgot password?
+                            </Link>
+                            <Link
+                                href={screenPaths['create-account']}
+                                className="font-medium text-brand-cobalt hover:underline"
+                            >
+                                Create an account
+                            </Link>
+                        </div>
                     </form>
                 </IdentityPanel>
             )}
@@ -410,40 +481,78 @@ export default function IdentityPrototype() {
             {screen === 'create-account' && (
                 <IdentityPanel
                     title="Create your account"
-                    description="One account uses one email address. This mock form does not create an account."
+                    description="One account uses one email address. After registration, we send a verification link to that address."
                     emphasized
                 >
                     <form onSubmit={submitRegistration} className="grid gap-4">
                         <IdentityField
                             id="create-name"
+                            name="name"
                             label="Your name"
                             autoComplete="name"
-                            value={name}
-                            onChange={setName}
-                            error={errors.name}
+                            value={registrationForm.data.name}
+                            onChange={(value) =>
+                                registrationForm.setData('name', value)
+                            }
+                            error={registrationForm.errors.name}
                         />
                         <IdentityField
                             id="create-email"
+                            name="email"
                             label="Email address"
                             type="email"
                             autoComplete="email"
-                            value={email}
-                            onChange={setEmail}
-                            error={errors.email}
+                            value={registrationForm.data.email}
+                            onChange={(value) =>
+                                registrationForm.setData('email', value)
+                            }
+                            error={registrationForm.errors.email}
                         />
                         <IdentityField
                             id="create-password"
+                            name="password"
                             label="Password"
                             type="password"
                             autoComplete="new-password"
                             minLength={8}
-                            value={password}
-                            onChange={setPassword}
-                            error={errors.password}
+                            value={registrationForm.data.password}
+                            onChange={(value) =>
+                                registrationForm.setData('password', value)
+                            }
+                            error={registrationForm.errors.password}
                         />
-                        <PrimaryButton type="submit">
-                            Continue to email verification
+                        <IdentityField
+                            id="create-password-confirmation"
+                            name="password_confirmation"
+                            label="Confirm password"
+                            type="password"
+                            autoComplete="new-password"
+                            minLength={8}
+                            value={registrationForm.data.password_confirmation}
+                            onChange={(value) =>
+                                registrationForm.setData(
+                                    'password_confirmation',
+                                    value,
+                                )
+                            }
+                            error={
+                                registrationForm.errors.password_confirmation
+                            }
+                        />
+                        <PrimaryButton
+                            type="submit"
+                            disabled={registrationForm.processing}
+                        >
+                            {registrationForm.processing
+                                ? 'Creating account…'
+                                : 'Create account'}
                         </PrimaryButton>
+                        <Link
+                            href={screenPaths['sign-in']}
+                            className="justify-self-start text-sm font-medium text-brand-cobalt hover:underline"
+                        >
+                            Already have an account? Sign in
+                        </Link>
                     </form>
                 </IdentityPanel>
             )}
@@ -451,71 +560,163 @@ export default function IdentityPrototype() {
             {screen === 'verification-notice' && (
                 <IdentityPanel
                     title="Verify your email"
-                    description="In the real product, you would verify the address linked to your account."
+                    description="Open the verification link sent to the email address linked to your account. The link expires after 60 minutes."
                 >
                     <div className="grid gap-4">
-                        <p className="rounded-md border border-status-warning/30 bg-status-warning-soft p-3 text-sm leading-relaxed text-status-warning">
-                            Prototype only: no account was created and no
-                            verification email was sent.
-                        </p>
-                        <Link
-                            href={screenPaths['verification-result']}
-                            className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
-                        >
-                            View mock verification result
-                        </Link>
+                        {status === 'verification-email-failed' ? (
+                            <StatusMessage tone="warning">
+                                We could not send the verification email. You
+                                can request another link below.
+                            </StatusMessage>
+                        ) : (
+                            <StatusMessage>
+                                {status === 'verification-link-sent'
+                                    ? 'A new verification link has been sent to your email address.'
+                                    : 'We sent a verification link to your email address. Check your inbox and open the link to verify your account.'}
+                            </StatusMessage>
+                        )}
+                        {accountEmail && (
+                            <p className="text-sm text-text-secondary">
+                                Verification emails are sent to{' '}
+                                <span className="font-medium text-text-primary">
+                                    {accountEmail}
+                                </span>
+                                .
+                            </p>
+                        )}
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <PrimaryButton
+                                type="button"
+                                disabled={resendForm.processing}
+                                onClick={submitVerificationResend}
+                            >
+                                {resendForm.processing
+                                    ? 'Sending…'
+                                    : 'Resend verification email'}
+                            </PrimaryButton>
+                            <Link
+                                href={logoutSession.url()}
+                                method="post"
+                                as="button"
+                                className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-default px-4 py-2.5 text-base font-medium text-text-primary transition-colors hover:bg-surface-hover"
+                            >
+                                Sign out
+                            </Link>
+                        </div>
                     </div>
-                </IdentityPanel>
-            )}
-
-            {screen === 'verification-result' && (
-                <IdentityPanel
-                    title="Email verified (prototype)"
-                    description="This is a mock success state only; no email address or account was verified."
-                >
-                    <Link
-                        href={screenPaths.profiles}
-                        className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
-                    >
-                        Continue to profile dashboard
-                    </Link>
                 </IdentityPanel>
             )}
 
             {screen === 'password-recovery' && (
                 <IdentityPanel
                     title="Reset your password"
-                    description="Enter an email address to preview the recovery confirmation. The form does not send an email."
+                    description="Enter your email address and we will send a password reset link if an account matches it."
                 >
                     <form onSubmit={submitRecovery} className="grid gap-4">
+                        {status && (
+                            <StatusMessage>
+                                {status === 'passwords.sent'
+                                    ? 'If an account matches that email address, a password reset link is on its way.'
+                                    : status}
+                            </StatusMessage>
+                        )}
                         <IdentityField
                             id="recovery-email"
+                            name="email"
                             label="Email address"
                             type="email"
                             autoComplete="email"
-                            value={email}
-                            onChange={setEmail}
-                            error={errors.email}
+                            value={recoveryForm.data.email}
+                            onChange={(value) =>
+                                recoveryForm.setData('email', value)
+                            }
+                            error={recoveryForm.errors.email}
                         />
-                        <PrimaryButton type="submit">Continue</PrimaryButton>
+                        <PrimaryButton
+                            type="submit"
+                            disabled={recoveryForm.processing}
+                        >
+                            {recoveryForm.processing
+                                ? 'Sending…'
+                                : 'Send reset link'}
+                        </PrimaryButton>
+                        <Link
+                            href={screenPaths['sign-in']}
+                            className="justify-self-start text-sm font-medium text-brand-cobalt hover:underline"
+                        >
+                            Return to sign in
+                        </Link>
                     </form>
                 </IdentityPanel>
             )}
 
-            {screen === 'recovery-result' && (
+            {screen === 'reset-password' && (
                 <IdentityPanel
-                    title="Recovery preview"
-                    description="This is a confirmation state for the prototype only."
+                    title="Choose a new password"
+                    description="Enter your email address and choose a new password. Each reset link can be used once and expires after 60 minutes."
                 >
-                    <p className="mb-4 rounded-md border border-status-warning/30 bg-status-warning-soft p-3 text-sm leading-relaxed text-status-warning">
-                        No recovery email was sent and no password was changed.
-                    </p>
-                    <Link
-                        href={screenPaths['sign-in']}
-                        className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
-                    >
-                        Return to sign in
-                    </Link>
+                    <form onSubmit={submitResetPassword} className="grid gap-4">
+                        <input
+                            type="hidden"
+                            name="token"
+                            value={resetForm.data.token}
+                        />
+                        <IdentityField
+                            id="reset-email"
+                            name="email"
+                            label="Email address"
+                            type="email"
+                            autoComplete="email"
+                            value={resetForm.data.email}
+                            onChange={(value) =>
+                                resetForm.setData('email', value)
+                            }
+                            error={resetForm.errors.email}
+                        />
+                        <IdentityField
+                            id="reset-password"
+                            name="password"
+                            label="New password"
+                            type="password"
+                            autoComplete="new-password"
+                            minLength={8}
+                            value={resetForm.data.password}
+                            onChange={(value) =>
+                                resetForm.setData('password', value)
+                            }
+                            error={resetForm.errors.password}
+                        />
+                        <IdentityField
+                            id="reset-password-confirmation"
+                            name="password_confirmation"
+                            label="Confirm new password"
+                            type="password"
+                            autoComplete="new-password"
+                            minLength={8}
+                            value={resetForm.data.password_confirmation}
+                            onChange={(value) =>
+                                resetForm.setData(
+                                    'password_confirmation',
+                                    value,
+                                )
+                            }
+                            error={resetForm.errors.password_confirmation}
+                        />
+                        <PrimaryButton
+                            type="submit"
+                            disabled={resetForm.processing}
+                        >
+                            {resetForm.processing
+                                ? 'Resetting password…'
+                                : 'Reset password'}
+                        </PrimaryButton>
+                        <Link
+                            href={screenPaths['password-recovery']}
+                            className="justify-self-start text-sm font-medium text-brand-cobalt hover:underline"
+                        >
+                            Request a new reset link
+                        </Link>
+                    </form>
                 </IdentityPanel>
             )}
 
@@ -601,11 +802,9 @@ export default function IdentityPrototype() {
             )}
 
             <p className="text-center text-xs text-text-muted">
-                {currentScreen
-                    ? `Prototype screen: ${currentScreen.label}`
-                    : 'Prototype screen'}
-                . No authentication, persistence, or email services are
-                connected.
+                {isDashboardScreen
+                    ? `Prototype screen: ${currentScreen?.label ?? 'Account'}. Profile selection and business profiles remain prototypes.`
+                    : 'Account access uses server-side validation, secure sessions, and email verification.'}
             </p>
         </div>
     );

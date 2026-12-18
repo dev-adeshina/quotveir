@@ -1,12 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import IdentityPrototype, {
     getInitialIdentityScreen,
-    validateIdentityEmail,
-    validateMockPassword,
 } from '@/pages/prototype/identity';
 
-const inertiaState = vi.hoisted(() => ({ url: '/dashboard/start' }));
+const inertiaState = vi.hoisted(() => ({
+    url: '/dashboard/start',
+    props: {} as Record<string, unknown>,
+}));
 
 vi.mock('@inertiajs/react', async () => {
     const React = await import('react');
@@ -23,12 +24,24 @@ vi.mock('@inertiajs/react', async () => {
             onClick?: () => void;
             [key: string]: unknown;
         }) => React.createElement('a', { href, ...props }, children),
-        usePage: () => ({ url: inertiaState.url }),
-        router: { visit: vi.fn() },
+        usePage: () => ({ url: inertiaState.url, props: inertiaState.props }),
+        useForm: (initialData: Record<string, unknown>) => ({
+            data: initialData,
+            errors: {},
+            processing: false,
+            setData: vi.fn(),
+            post: vi.fn(),
+            reset: vi.fn(),
+        }),
     };
 });
 
-describe('identity prototype screens', () => {
+beforeEach(() => {
+    inertiaState.url = '/dashboard/start';
+    inertiaState.props = { auth: { user: null } };
+});
+
+describe('identity account screens', () => {
     it.each([
         ['/dashboard/start', 'welcome', 'Welcome, Avery Morgan'],
         ['/login', 'sign-in', 'Sign in'],
@@ -38,13 +51,12 @@ describe('identity prototype screens', () => {
             'verification-notice',
             'Verify your email',
         ],
-        [
-            '/email/verification-result',
-            'verification-result',
-            'Email verified (prototype)',
-        ],
         ['/password/forgot', 'password-recovery', 'Reset your password'],
-        ['/password/recovery-result', 'recovery-result', 'Recovery preview'],
+        [
+            '/password/reset/sample-token',
+            'reset-password',
+            'Choose a new password',
+        ],
         ['/dashboard/profiles', 'profiles', 'Choose a profile'],
         [
             '/provider/dashboard/business-profile',
@@ -63,7 +75,7 @@ describe('identity prototype screens', () => {
             expect(markup).toContain('aria-label="Workspace"');
             expect(markup).toContain('Open account menu');
         } else {
-            expect(markup).toContain('aria-label="Identity prototype screens"');
+            expect(markup).toContain('aria-label="Account access screens"');
             expect(markup).toContain('Back to overview');
             expect(markup).not.toContain('aria-label="Workspace"');
         }
@@ -75,27 +87,79 @@ describe('identity prototype screens', () => {
         }
     });
 
-    it('provides local sign-in and account creation forms without sending credentials', () => {
+    it('renders real sign-in and registration forms connected to server validation', () => {
         inertiaState.url = '/login';
 
         const signInMarkup = renderToStaticMarkup(<IdentityPrototype />);
 
-        expect(signInMarkup).toContain('name="sign-in-email"');
-        expect(signInMarkup).toContain('name="sign-in-password"');
-        expect(signInMarkup).toContain(
+        expect(signInMarkup).toContain('id="sign-in-email"');
+        expect(signInMarkup).toContain('name="email"');
+        expect(signInMarkup).toContain('id="sign-in-password"');
+        expect(signInMarkup).toContain('name="password"');
+        expect(signInMarkup).toContain('Forgot password?');
+        expect(signInMarkup).toContain('Create an account');
+        expect(signInMarkup).not.toContain(
             'No credentials are checked or transmitted.',
         );
-        expect(signInMarkup).toContain('Continue to dashboard');
-        expect(signInMarkup).not.toContain('Profiles</a>');
 
         inertiaState.url = '/register';
         const registrationMarkup = renderToStaticMarkup(<IdentityPrototype />);
 
-        expect(registrationMarkup).toContain('name="create-name"');
-        expect(registrationMarkup).toContain('name="create-email"');
-        expect(registrationMarkup).toContain('name="create-password"');
+        expect(registrationMarkup).toContain('id="create-name"');
+        expect(registrationMarkup).toContain('id="create-email"');
+        expect(registrationMarkup).toContain('id="create-password"');
+        expect(registrationMarkup).toContain(
+            'id="create-password-confirmation"',
+        );
+        expect(registrationMarkup).toContain('name="password_confirmation"');
         expect(registrationMarkup).not.toContain('name="initial-profile"');
-        expect(registrationMarkup).toContain('does not create an account');
+        expect(registrationMarkup).toContain(
+            'One account uses one email address.',
+        );
+    });
+
+    it('renders verification resend, recovery, and reset forms with explicit states', () => {
+        inertiaState.url = '/email/verification-notice';
+        inertiaState.props = {
+            auth: {
+                user: {
+                    id: 1,
+                    name: 'Jamie Rivera',
+                    email: 'jamie@example.com',
+                },
+            },
+        };
+        const verificationMarkup = renderToStaticMarkup(<IdentityPrototype />);
+
+        expect(verificationMarkup).toContain('Resend verification email');
+        expect(verificationMarkup).toContain('jamie@example.com');
+        expect(verificationMarkup).toContain('Sign out');
+        expect(verificationMarkup).not.toContain(
+            'no verification email was sent',
+        );
+
+        inertiaState.url = '/password/forgot';
+        inertiaState.props = { status: 'passwords.sent' };
+        const recoveryMarkup = renderToStaticMarkup(<IdentityPrototype />);
+
+        expect(recoveryMarkup).toContain('id="recovery-email"');
+        expect(recoveryMarkup).toContain('Send reset link');
+        expect(recoveryMarkup).toContain(
+            'If an account matches that email address, a password reset link is on its way.',
+        );
+
+        inertiaState.url = '/password/reset/sample-token';
+        inertiaState.props = {
+            token: 'sample-token',
+            email: 'jamie@example.com',
+        };
+        const resetMarkup = renderToStaticMarkup(<IdentityPrototype />);
+
+        expect(resetMarkup).toContain('value="sample-token"');
+        expect(resetMarkup).toContain('value="jamie@example.com"');
+        expect(resetMarkup).toContain('id="reset-password"');
+        expect(resetMarkup).toContain('id="reset-password-confirmation"');
+        expect(resetMarkup).toContain('Reset password');
     });
 
     it('represents one account with client and provider profiles and one business', () => {
@@ -118,39 +182,10 @@ describe('identity prototype screens', () => {
         expect(businessMarkup).not.toContain('Add another business');
     });
 
-    it('does not imply that verification or recovery sends email', () => {
-        inertiaState.url = '/email/verification-notice';
-        const verificationMarkup = renderToStaticMarkup(<IdentityPrototype />);
-
-        expect(verificationMarkup).toContain('no verification email was sent');
-
-        inertiaState.url = '/password/recovery-result';
-        const recoveryMarkup = renderToStaticMarkup(<IdentityPrototype />);
-
-        expect(recoveryMarkup).toContain('No recovery email was sent');
-        expect(recoveryMarkup).toContain('no password was changed');
-    });
-});
-
-describe('identity mock validation', () => {
-    it('accepts a well-formed email and rejects missing or malformed values', () => {
-        expect(validateIdentityEmail('avery@example.test')).toBeUndefined();
-        expect(validateIdentityEmail('  avery@example.test  ')).toBeUndefined();
-        expect(validateIdentityEmail('')).toBe('Enter your email address.');
-        expect(validateIdentityEmail('not-an-email')).toBe(
-            'Enter a valid email address.',
-        );
-    });
-
-    it('requires a password and enforces the mock registration minimum length', () => {
-        expect(validateMockPassword('')).toBe('Enter a password.');
-        expect(validateMockPassword('short', 8)).toBe(
-            'Use at least 8 characters.',
-        );
-        expect(validateMockPassword('mock-password', 8)).toBeUndefined();
-    });
-
     it('falls back to the start screen for unknown routes', () => {
         expect(getInitialIdentityScreen('/identity/unknown')).toBe('welcome');
+        expect(getInitialIdentityScreen('/email/verification-result')).toBe(
+            'welcome',
+        );
     });
 });

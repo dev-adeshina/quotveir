@@ -1,38 +1,61 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\EmailVerificationPromptController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
-// UI prototype routes. These render mock React screens only; no backend
-// business behavior or persistence exists.
 Route::middleware('guest')->group(function () {
     Route::inertia('/login', 'prototype/identity')->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
         ->middleware('throttle:login')
         ->name('login.store');
+
+    Route::inertia('/register', 'prototype/identity')->name('register');
+    Route::post('/register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('register.store');
+
+    Route::inertia('/password/forgot', 'prototype/identity')
+        ->name('password.request');
+    Route::post('/password/forgot', [PasswordResetLinkController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.email');
+    Route::get('/password/reset/{token}', [NewPasswordController::class, 'create'])
+        ->name('password.reset');
+    Route::post('/password/reset', [NewPasswordController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('password.update');
 });
 
-Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
-    ->middleware('auth')
-    ->name('logout');
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verification-notice', [EmailVerificationPromptController::class, 'show'])
+        ->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [VerifyEmailController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
 
-Route::inertia('/register', 'prototype/identity')->name('register');
-Route::inertia('/email/verification-notice', 'prototype/identity')
-    ->name('verification.notice');
-Route::inertia('/email/verification-result', 'prototype/identity')
-    ->name('verification.result');
-Route::inertia('/password/forgot', 'prototype/identity')
-    ->name('password.request');
-Route::inertia('/password/recovery-result', 'prototype/identity')
-    ->name('password.recovery-result');
-Route::inertia('/dashboard/start', 'prototype/identity')
-    ->name('dashboard.start');
-Route::inertia('/dashboard/profiles', 'prototype/identity')
-    ->name('dashboard.profiles');
-Route::inertia('/provider/dashboard/business-profile', 'prototype/identity')
-    ->name('provider.dashboard.business-profile');
+    Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
+        ->name('logout');
+});
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::inertia('/dashboard/start', 'prototype/identity')
+        ->name('dashboard.start');
+    Route::inertia('/dashboard/profiles', 'prototype/identity')
+        ->name('dashboard.profiles');
+    Route::inertia('/provider/dashboard/business-profile', 'prototype/identity')
+        ->name('provider.dashboard.business-profile');
+});
 
 Route::inertia('/client/dashboard', 'client/dashboard')->name('client.dashboard');
 Route::inertia('/client/requests', 'workspace', ['pageKey' => 'client-requests'])

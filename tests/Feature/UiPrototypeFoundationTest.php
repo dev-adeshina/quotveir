@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('renders the prototype home screen', function () {
@@ -45,11 +46,21 @@ test('renders dashboard, account, and identity screens', function (string $route
 })->with([
     ['client.dashboard', 'client/dashboard'],
     ['provider.dashboard', 'provider/dashboard'],
+    ['login', 'prototype/identity'],
+    ['register', 'prototype/identity'],
+]);
+
+test('renders dashboard and profile prototype screens for verified accounts', function (string $routeName, string $component) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route($routeName))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component($component));
+})->with([
     ['dashboard.start', 'prototype/identity'],
     ['dashboard.profiles', 'prototype/identity'],
     ['provider.dashboard.business-profile', 'prototype/identity'],
-    ['login', 'prototype/identity'],
-    ['register', 'prototype/identity'],
 ]);
 
 test('does not expose state-changing prototype endpoints', function () {
