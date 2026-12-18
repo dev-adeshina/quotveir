@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
+import { store as switchActiveRole } from '@/actions/App/Http/Controllers/Account/ActiveRoleController';
 import { destroy as destroySession } from '@/actions/App/Http/Controllers/Auth/AuthenticatedSessionController';
 import { Badge } from '@/components/ui/Badge';
 import {
@@ -10,6 +11,7 @@ import {
     type Role,
 } from '@/lib/mock/data';
 import { cn } from '@/lib/utils';
+import type { Auth } from '@/types/auth';
 
 const navigationByRole: Record<Role, NavigationItem[]> = {
     client: clientNavigation,
@@ -20,6 +22,64 @@ const roleLabels: Record<Role, string> = {
     client: 'Client',
     provider: 'Provider',
 };
+
+function isRole(value: string | null | undefined): value is Role {
+    return value === 'client' || value === 'provider';
+}
+
+function WorkspaceRoleLink({
+    option,
+    role,
+    signedIn,
+    available,
+    className,
+    children,
+}: {
+    option: Role;
+    role: Role;
+    signedIn: boolean;
+    available: boolean;
+    className: string;
+    children: ReactNode;
+}) {
+    const isActive = role === option;
+
+    if (signedIn) {
+        if (available) {
+            return (
+                <Link
+                    href={switchActiveRole.url()}
+                    method="post"
+                    data={{ role: option }}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={className}
+                >
+                    {children}
+                </Link>
+            );
+        }
+
+        return (
+            <Link
+                href="/dashboard/profiles"
+                title={`Create a ${roleLabels[option].toLowerCase()} profile to open this workspace`}
+                className={className}
+            >
+                {children}
+            </Link>
+        );
+    }
+
+    return (
+        <Link
+            href={`/${option}/dashboard`}
+            aria-current={isActive ? 'page' : undefined}
+            className={className}
+        >
+            {children}
+        </Link>
+    );
+}
 
 function NavigationLinks({
     items,
@@ -162,13 +222,28 @@ export function AppLayout({
     description?: string;
     actions?: ReactNode;
 }) {
-    const { url, props } = usePage();
-    const account = props.auth.user ?? mockUser;
-    const role: Role = url.startsWith('/client/')
+    const page = usePage();
+    const url = page.url;
+    const props = page.props as { auth?: Partial<Auth> } | undefined;
+    const auth = props?.auth;
+    const signedInUser = auth?.user ?? null;
+    const account = signedInUser ?? mockUser;
+    const roleFromUrl = url.startsWith('/client/')
         ? 'client'
         : url.startsWith('/provider/')
           ? 'provider'
+          : null;
+    const activeRole = isRole(auth?.activeRole) ? auth.activeRole : null;
+    const fallbackRole: Role = auth?.clientProfile
+        ? 'client'
+        : auth?.providerProfile
+          ? 'provider'
           : mockUser.activeRole;
+    const role: Role = roleFromUrl ?? activeRole ?? fallbackRole;
+    const availableRoles: Record<Role, boolean> = {
+        client: auth ? Boolean(auth.clientProfile) : true,
+        provider: auth ? Boolean(auth.providerProfile) : true,
+    };
     const [mobileOpen, setMobileOpen] = useState(false);
     const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
@@ -206,11 +281,14 @@ export function AppLayout({
 
                     <div className="hidden items-center gap-1 rounded-lg bg-surface-subtle p-1 sm:flex">
                         {(['client', 'provider'] as const).map((option) => (
-                            <Link
+                            <WorkspaceRoleLink
                                 key={option}
-                                href={`/${option}/dashboard`}
-                                aria-current={
-                                    role === option ? 'page' : undefined
+                                option={option}
+                                role={role}
+                                signedIn={signedInUser !== null}
+                                available={
+                                    signedInUser === null ||
+                                    availableRoles[option]
                                 }
                                 className={cn(
                                     'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
@@ -220,7 +298,7 @@ export function AppLayout({
                                 )}
                             >
                                 {roleLabels[option]}
-                            </Link>
+                            </WorkspaceRoleLink>
                         ))}
                     </div>
 
@@ -284,7 +362,7 @@ export function AppLayout({
                                 >
                                     Provider business profile
                                 </Link>
-                                {props.auth.user ? (
+                                {signedInUser ? (
                                     <Link
                                         href={destroySession.url()}
                                         method="post"
@@ -316,19 +394,23 @@ export function AppLayout({
 
                 <div className="flex items-center gap-2 border-b border-border-default bg-canvas px-4 py-2 sm:hidden">
                     {(['client', 'provider'] as const).map((option) => (
-                        <Link
+                        <WorkspaceRoleLink
                             key={option}
-                            href={`/${option}/dashboard`}
-                            aria-current={role === option ? 'page' : undefined}
+                            option={option}
+                            role={role}
+                            signedIn={signedInUser !== null}
+                            available={
+                                signedInUser === null || availableRoles[option]
+                            }
                             className={cn(
-                                'flex-1 rounded-md border px-3 py-1.5 text-sm font-medium',
+                                'flex-1 rounded-md border px-3 py-1.5 text-center text-sm font-medium',
                                 role === option
                                     ? 'border-brand-cobalt-border bg-brand-cobalt-soft text-brand-cobalt-active'
                                     : 'border-border-default text-text-secondary',
                             )}
                         >
                             {roleLabels[option]}
-                        </Link>
+                        </WorkspaceRoleLink>
                     ))}
                 </div>
 

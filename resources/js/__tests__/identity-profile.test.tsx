@@ -17,11 +17,17 @@ vi.mock('@inertiajs/react', async () => {
             href,
             children,
             onClick: _onClick,
+            data: _data,
+            method: _method,
+            as: _as,
             ...props
         }: {
             href: string;
             children: React.ReactNode;
             onClick?: () => void;
+            data?: unknown;
+            method?: string;
+            as?: string;
             [key: string]: unknown;
         }) => React.createElement('a', { href, ...props }, children),
         usePage: () => ({ url: inertiaState.url, props: inertiaState.props }),
@@ -31,6 +37,7 @@ vi.mock('@inertiajs/react', async () => {
             processing: false,
             setData: vi.fn(),
             post: vi.fn(),
+            patch: vi.fn(),
             reset: vi.fn(),
         }),
     };
@@ -38,7 +45,14 @@ vi.mock('@inertiajs/react', async () => {
 
 beforeEach(() => {
     inertiaState.url = '/dashboard/start';
-    inertiaState.props = { auth: { user: null } };
+    inertiaState.props = {
+        auth: {
+            user: null,
+            activeRole: null,
+            clientProfile: null,
+            providerProfile: null,
+        },
+    };
 });
 
 describe('identity account screens', () => {
@@ -162,24 +176,115 @@ describe('identity account screens', () => {
         expect(resetMarkup).toContain('Reset password');
     });
 
-    it('represents one account with client and provider profiles and one business', () => {
+    it('renders client and provider profile forms without team or multi-business scope', () => {
         inertiaState.url = '/dashboard/profiles';
 
-        const profilesMarkup = renderToStaticMarkup(<IdentityPrototype />);
+        const emptyProfilesMarkup = renderToStaticMarkup(<IdentityPrototype />);
 
-        expect(profilesMarkup).toContain('Client profile');
-        expect(profilesMarkup).toContain('Provider profile');
-        expect(profilesMarkup).toContain('href="/provider/dashboard"');
-        expect(profilesMarkup).toContain('aria-pressed="false"');
+        expect(emptyProfilesMarkup).toContain('Create client profile');
+        expect(emptyProfilesMarkup).toContain('id="client-profile-name"');
+        expect(emptyProfilesMarkup).toContain('name="name"');
+        expect(emptyProfilesMarkup).toContain(
+            'Create a client profile to use this workspace.',
+        );
+        expect(emptyProfilesMarkup).toContain(
+            'Create a provider profile to use this workspace.',
+        );
+        expect(emptyProfilesMarkup).toContain('Open provider business profile');
+        expect(emptyProfilesMarkup).toContain(
+            'One business profile per provider account. Team accounts are not supported.',
+        );
+        expect(emptyProfilesMarkup).not.toContain('Add another business');
+        expect(emptyProfilesMarkup).not.toContain('Team member');
+
+        inertiaState.props = {
+            auth: {
+                user: {
+                    id: 1,
+                    name: 'Avery Morgan',
+                    email: 'avery@example.test',
+                },
+                activeRole: 'client',
+                clientProfile: { id: 10, name: 'Harbor Client' },
+                providerProfile: {
+                    id: 20,
+                    businessName: 'Avery Morgan Studio',
+                },
+            },
+            status: 'client-profile-saved',
+        };
+
+        const populatedProfilesMarkup = renderToStaticMarkup(
+            <IdentityPrototype />,
+        );
+
+        expect(populatedProfilesMarkup).toContain('value="Harbor Client"');
+        expect(populatedProfilesMarkup).toContain('Avery Morgan Studio');
+        expect(populatedProfilesMarkup).toContain('Save client profile');
+        expect(populatedProfilesMarkup).toContain('Switch to provider');
+        expect(populatedProfilesMarkup).toContain('aria-pressed="true"');
+        expect(populatedProfilesMarkup).toContain(
+            'href="/dashboard/active-role"',
+        );
+        expect(populatedProfilesMarkup).toContain('Client profile saved.');
+        expect(populatedProfilesMarkup).toContain(
+            'Manage provider business profile',
+        );
 
         inertiaState.url = '/provider/dashboard/business-profile';
         const businessMarkup = renderToStaticMarkup(<IdentityPrototype />);
 
+        expect(businessMarkup).toContain('id="business-name"');
+        expect(businessMarkup).toContain('name="business_name"');
+        expect(businessMarkup).toContain('value="Avery Morgan Studio"');
+        expect(businessMarkup).toContain('Save business profile');
         expect(businessMarkup).toContain(
-            'One business profile per provider account.',
+            'One business profile per provider account. Team accounts are not supported.',
         );
-        expect(businessMarkup).toContain('Team accounts are not supported.');
         expect(businessMarkup).not.toContain('Add another business');
+    });
+
+    it('shows explicit create and success states for provider business profiles', () => {
+        inertiaState.url = '/provider/dashboard/business-profile';
+        inertiaState.props = {
+            auth: {
+                user: {
+                    id: 1,
+                    name: 'Avery Morgan',
+                    email: 'avery@example.test',
+                },
+                activeRole: null,
+                clientProfile: null,
+                providerProfile: null,
+            },
+        };
+
+        const createMarkup = renderToStaticMarkup(<IdentityPrototype />);
+
+        expect(createMarkup).toContain('Create business profile');
+        expect(createMarkup).not.toContain('Save business profile');
+
+        inertiaState.props = {
+            auth: {
+                user: {
+                    id: 1,
+                    name: 'Avery Morgan',
+                    email: 'avery@example.test',
+                },
+                activeRole: 'provider',
+                clientProfile: null,
+                providerProfile: {
+                    id: 20,
+                    businessName: 'Avery Morgan Studio',
+                },
+            },
+            status: 'provider-profile-saved',
+        };
+
+        const savedMarkup = renderToStaticMarkup(<IdentityPrototype />);
+
+        expect(savedMarkup).toContain('Provider business profile saved.');
+        expect(savedMarkup).toContain('Save business profile');
     });
 
     it('falls back to the start screen for unknown routes', () => {

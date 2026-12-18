@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -35,11 +36,30 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $account = $user instanceof User ? $user : null;
+
+        if ($account !== null) {
+            $account->loadMissing(['clientProfile', 'providerProfile']);
+        }
+
+        $clientProfile = $account?->clientProfile;
+        $providerProfile = $account?->providerProfile;
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user()?->only(['id', 'name', 'email']),
+                'user' => $account?->only(['id', 'name', 'email']),
+                'activeRole' => $account?->active_role,
+                'clientProfile' => $clientProfile === null ? null : [
+                    'id' => $clientProfile->id,
+                    'name' => $clientProfile->name,
+                ],
+                'providerProfile' => $providerProfile === null ? null : [
+                    'id' => $providerProfile->id,
+                    'businessName' => $providerProfile->business_name,
+                ],
             ],
             'status' => fn (): ?string => $request->session()->get('status'),
         ];

@@ -1,6 +1,8 @@
 <?php
 
 use App\Domain\Accounts\RegisterAccount;
+use App\Models\ClientProfile;
+use App\Models\ProviderProfile;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -173,11 +175,14 @@ test('does not create team or profile records during registration', function () 
         'password_confirmation' => 'correct-horse-battery-staple',
         'team_name' => 'Ignored Team',
         'initial_profile' => 'provider',
+        'active_role' => 'provider',
     ])->assertRedirect(route('verification.notice'));
 
-    expect(User::query()->count())->toBe(1);
+    $user = User::query()->sole();
+
+    expect($user->active_role)->toBeNull();
+    expect(ClientProfile::query()->count())->toBe(0);
+    expect(ProviderProfile::query()->count())->toBe(0);
     expect(Schema::hasTable('teams'))->toBeFalse();
     expect(Schema::hasTable('team_members'))->toBeFalse();
-    expect(Schema::hasTable('provider_profiles'))->toBeFalse();
-    expect(Schema::hasTable('client_profiles'))->toBeFalse();
 });

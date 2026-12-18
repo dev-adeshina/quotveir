@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\ClientProfile;
+use App\Models\ProviderProfile;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -10,7 +12,11 @@ test('renders the prototype home screen', function () {
 });
 
 test('renders every in-scope client workspace route', function (string $routeName, string $pageKey) {
-    $this->get(route($routeName))
+    $user = User::factory()->create(['active_role' => User::ROLE_CLIENT]);
+    ClientProfile::factory()->for($user)->create();
+
+    $this->actingAs($user)
+        ->get(route($routeName))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('workspace')
@@ -25,7 +31,11 @@ test('renders every in-scope client workspace route', function (string $routeNam
 ]);
 
 test('renders every in-scope provider workspace route', function (string $routeName, string $pageKey) {
-    $this->get(route($routeName))
+    $user = User::factory()->create(['active_role' => User::ROLE_PROVIDER]);
+    ProviderProfile::factory()->for($user)->create();
+
+    $this->actingAs($user)
+        ->get(route($routeName))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('workspace')
@@ -39,15 +49,29 @@ test('renders every in-scope provider workspace route', function (string $routeN
     ['provider.notifications', 'provider-notifications'],
 ]);
 
-test('renders dashboard, account, and identity screens', function (string $routeName, string $component) {
-    $this->get(route($routeName))
+test('renders dashboard and public identity screens', function (string $routeName, string $component, ?string $role) {
+    $request = $this;
+
+    if ($role !== null) {
+        $user = User::factory()->create(['active_role' => $role]);
+
+        if ($role === User::ROLE_CLIENT) {
+            ClientProfile::factory()->for($user)->create();
+        } else {
+            ProviderProfile::factory()->for($user)->create();
+        }
+
+        $request = $this->actingAs($user);
+    }
+
+    $request->get(route($routeName))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component($component));
 })->with([
-    ['client.dashboard', 'client/dashboard'],
-    ['provider.dashboard', 'provider/dashboard'],
-    ['login', 'prototype/identity'],
-    ['register', 'prototype/identity'],
+    ['client.dashboard', 'client/dashboard', User::ROLE_CLIENT],
+    ['provider.dashboard', 'provider/dashboard', User::ROLE_PROVIDER],
+    ['login', 'prototype/identity', null],
+    ['register', 'prototype/identity', null],
 ]);
 
 test('renders dashboard and profile prototype screens for verified accounts', function (string $routeName, string $component) {

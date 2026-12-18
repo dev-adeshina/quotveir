@@ -1,5 +1,14 @@
 import { Link, useForm, usePage } from '@inertiajs/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import { store as switchActiveRole } from '@/actions/App/Http/Controllers/Account/ActiveRoleController';
+import {
+    store as storeClientProfile,
+    update as updateClientProfile,
+} from '@/actions/App/Http/Controllers/Account/ClientProfileController';
+import {
+    store as storeProviderProfile,
+    update as updateProviderProfile,
+} from '@/actions/App/Http/Controllers/Account/ProviderProfileController';
 import {
     destroy as logoutSession,
     store as loginStore,
@@ -11,7 +20,8 @@ import { store as registerStore } from '@/actions/App/Http/Controllers/Auth/Regi
 import { PageHeader } from '@/components/ui/PageHeader';
 import { AppLayout } from '@/layouts/AppLayout';
 import { AuthLayout } from '@/layouts/AuthLayout';
-import { mockUser, type Role } from '@/lib/mock/data';
+import { mockUser } from '@/lib/mock/data';
+import type { Auth } from '@/types/auth';
 
 type IdentityScreen =
     | 'welcome'
@@ -23,14 +33,8 @@ type IdentityScreen =
     | 'profiles'
     | 'business-profile';
 
-type IdentityErrors = Partial<
-    Record<'name' | 'email' | 'password' | 'businessName', string>
->;
-
 type IdentityPageProps = {
-    auth?: {
-        user: { id: number; name: string; email: string } | null;
-    };
+    auth?: Partial<Auth>;
     status?: string | null;
     token?: string;
     email?: string;
@@ -227,10 +231,10 @@ export default function IdentityPrototype() {
     const { url, props } = usePage();
     const pageProps = props as IdentityPageProps;
     const screen = getInitialIdentityScreen(url);
-    const [errors, setErrors] = useState<IdentityErrors>({});
-    const [selectedRole, setSelectedRole] = useState<Role>(mockUser.activeRole);
-    const [businessName, setBusinessName] = useState('Avery Morgan Studio');
-    const [businessSaved, setBusinessSaved] = useState(false);
+    const auth = pageProps.auth;
+    const activeRole = auth?.activeRole ?? null;
+    const clientProfile = auth?.clientProfile ?? null;
+    const providerProfile = auth?.providerProfile ?? null;
 
     const loginForm = useForm({
         email: '',
@@ -252,10 +256,28 @@ export default function IdentityPrototype() {
         password_confirmation: '',
     });
     const resendForm = useForm({});
+    const clientProfileForm = useForm({
+        name: clientProfile?.name ?? '',
+    });
+    const providerProfileForm = useForm({
+        business_name: providerProfile?.businessName ?? '',
+    });
 
     const status = pageProps.status;
-    const accountName = pageProps.auth?.user?.name ?? mockUser.name;
-    const accountEmail = pageProps.auth?.user?.email;
+    const accountName = auth?.user?.name ?? mockUser.name;
+    const accountEmail = auth?.user?.email;
+    const profileStatusMessage =
+        status === 'client-profile-saved'
+            ? 'Client profile saved.'
+            : status === 'provider-profile-saved'
+              ? 'Provider business profile saved.'
+              : null;
+    const hasActiveProfile =
+        activeRole === 'client'
+            ? clientProfile !== null
+            : activeRole === 'provider'
+              ? providerProfile !== null
+              : false;
 
     function submitSignIn(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -295,16 +317,25 @@ export default function IdentityPrototype() {
         });
     }
 
-    function submitBusinessProfile(event: FormEvent<HTMLFormElement>) {
+    function submitClientProfile(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        const businessNameError = businessName.trim()
-            ? undefined
-            : 'Enter a business name.';
-        setErrors({ businessName: businessNameError });
+        if (clientProfile) {
+            clientProfileForm.patch(updateClientProfile.url(clientProfile.id));
+        } else {
+            clientProfileForm.post(storeClientProfile.url());
+        }
+    }
 
-        if (!businessNameError) {
-            setBusinessSaved(true);
+    function submitProviderProfile(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (providerProfile) {
+            providerProfileForm.patch(
+                updateProviderProfile.url(providerProfile.id),
+            );
+        } else {
+            providerProfileForm.post(storeProviderProfile.url());
         }
     }
 
@@ -383,7 +414,7 @@ export default function IdentityPrototype() {
             {screen === 'welcome' && (
                 <IdentityPanel
                     title={`Welcome, ${accountName}`}
-                    description="This is your account dashboard preview. Profile selection is still a prototype for a later unit."
+                    description="Manage your client and provider profiles and switch workspaces without creating another account."
                 >
                     {accountEmail && (
                         <p className="mb-4 text-sm text-text-secondary">
@@ -397,18 +428,37 @@ export default function IdentityPrototype() {
                             </StatusMessage>
                         </div>
                     )}
+                    {activeRole && (
+                        <p className="mb-4 text-sm text-text-secondary">
+                            Active workspace:{' '}
+                            <span className="font-medium text-text-primary">
+                                {activeRole === 'client'
+                                    ? 'Client'
+                                    : 'Provider'}
+                            </span>
+                        </p>
+                    )}
                     <div className="grid gap-3 sm:grid-cols-2">
+                        {activeRole && hasActiveProfile ? (
+                            <Link
+                                href={`/${activeRole}/dashboard`}
+                                className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
+                            >
+                                Open {activeRole} workspace
+                            </Link>
+                        ) : (
+                            <Link
+                                href={screenPaths.profiles}
+                                className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
+                            >
+                                Set up profiles
+                            </Link>
+                        )}
                         <Link
-                            href="/client/dashboard"
-                            className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
-                        >
-                            Open client workspace
-                        </Link>
-                        <Link
-                            href="/provider/dashboard"
+                            href={screenPaths.profiles}
                             className="inline-flex min-h-11 items-center justify-center rounded-md border border-border-default px-4 py-2.5 text-base font-medium text-text-primary hover:bg-surface-hover"
                         >
-                            Open provider workspace
+                            Profiles and role
                         </Link>
                     </div>
                 </IdentityPanel>
@@ -725,39 +775,153 @@ export default function IdentityPrototype() {
                     title="Choose a profile"
                     description="One account may have a client profile and a provider profile for one business. Switch roles without creating another account."
                 >
+                    {profileStatusMessage && (
+                        <div className="mb-5">
+                            <StatusMessage>
+                                {profileStatusMessage}
+                            </StatusMessage>
+                        </div>
+                    )}
                     <div className="grid gap-3 sm:grid-cols-2">
-                        {(['client', 'provider'] as const).map((role) => (
-                            <button
-                                key={role}
-                                type="button"
-                                onClick={() => setSelectedRole(role)}
-                                aria-pressed={selectedRole === role}
-                                className={`rounded-lg border p-4 text-left transition-colors ${
-                                    selectedRole === role
-                                        ? 'border-brand-cobalt-border bg-brand-cobalt-subtle'
-                                        : 'border-border-default hover:bg-surface-hover'
-                                }`}
-                            >
-                                <span className="block text-base font-semibold text-text-primary">
-                                    {role === 'client'
-                                        ? 'Client profile'
-                                        : 'Provider profile'}
-                                </span>
-                                <span className="mt-1 block text-sm text-text-secondary">
-                                    {role === 'client'
-                                        ? 'Review documents and follow connected projects.'
-                                        : 'Manage one provider business and its service work.'}
-                                </span>
-                            </button>
-                        ))}
+                        {(['client', 'provider'] as const).map((role) => {
+                            const profileAvailable =
+                                role === 'client'
+                                    ? clientProfile !== null
+                                    : providerProfile !== null;
+                            const isActive = activeRole === role;
+
+                            return (
+                                <div
+                                    key={role}
+                                    className={`rounded-lg border p-4 ${
+                                        isActive
+                                            ? 'border-brand-cobalt-border bg-brand-cobalt-subtle'
+                                            : 'border-border-default'
+                                    }`}
+                                >
+                                    <span className="block text-base font-semibold text-text-primary">
+                                        {role === 'client'
+                                            ? 'Client profile'
+                                            : 'Provider profile'}
+                                    </span>
+                                    <span className="mt-1 block text-sm text-text-secondary">
+                                        {role === 'client'
+                                            ? 'Review documents and follow connected projects.'
+                                            : 'Manage one provider business and its service work.'}
+                                    </span>
+                                    {role === 'client' && clientProfile && (
+                                        <span className="mt-2 block text-sm text-text-secondary">
+                                            {clientProfile.name}
+                                        </span>
+                                    )}
+                                    {role === 'provider' && providerProfile && (
+                                        <span className="mt-2 block text-sm text-text-secondary">
+                                            {providerProfile.businessName}
+                                        </span>
+                                    )}
+                                    {profileAvailable ? (
+                                        <Link
+                                            href={switchActiveRole.url()}
+                                            method="post"
+                                            data={{ role }}
+                                            as="button"
+                                            aria-pressed={isActive}
+                                            className={`mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium transition-colors ${
+                                                isActive
+                                                    ? 'bg-brand-cobalt text-white hover:bg-brand-cobalt-hover'
+                                                    : 'border border-border-default text-text-primary hover:bg-surface-hover'
+                                            }`}
+                                        >
+                                            {isActive
+                                                ? `Active: ${role}`
+                                                : `Switch to ${role}`}
+                                        </Link>
+                                    ) : (
+                                        <p className="mt-4 text-sm text-text-muted">
+                                            Create a {role} profile to use this
+                                            workspace.
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })}
                     </div>
-                    <div className="mt-5 flex flex-wrap gap-3">
-                        <Link
-                            href={`/${selectedRole}/dashboard`}
-                            className="inline-flex min-h-11 items-center justify-center rounded-md bg-brand-cobalt px-4 py-2.5 text-base font-medium text-white transition-colors hover:bg-brand-cobalt-hover"
+
+                    <div className="mt-6 grid gap-6 border-t border-border-default pt-6">
+                        <section aria-labelledby="client-profile-heading">
+                            <h3
+                                id="client-profile-heading"
+                                className="text-base font-semibold text-text-primary"
+                            >
+                                {clientProfile
+                                    ? 'Client profile'
+                                    : 'Create client profile'}
+                            </h3>
+                            <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+                                {clientProfile
+                                    ? 'Update the name shown on your client profile.'
+                                    : 'Add a client profile to review documents and follow connected projects.'}
+                            </p>
+                            <form
+                                onSubmit={submitClientProfile}
+                                className="mt-4 grid gap-4"
+                            >
+                                <IdentityField
+                                    id="client-profile-name"
+                                    name="name"
+                                    label="Client profile name"
+                                    autoComplete="name"
+                                    value={clientProfileForm.data.name}
+                                    onChange={(value) =>
+                                        clientProfileForm.setData('name', value)
+                                    }
+                                    error={clientProfileForm.errors.name}
+                                />
+                                <div>
+                                    <PrimaryButton
+                                        type="submit"
+                                        disabled={clientProfileForm.processing}
+                                    >
+                                        {clientProfileForm.processing
+                                            ? 'Saving…'
+                                            : clientProfile
+                                              ? 'Save client profile'
+                                              : 'Create client profile'}
+                                    </PrimaryButton>
+                                </div>
+                            </form>
+                        </section>
+
+                        <section
+                            aria-labelledby="provider-profile-heading"
+                            className="border-t border-border-default pt-6"
                         >
-                            Continue as {selectedRole}
-                        </Link>
+                            <h3
+                                id="provider-profile-heading"
+                                className="text-base font-semibold text-text-primary"
+                            >
+                                {providerProfile
+                                    ? 'Provider business profile'
+                                    : 'Create provider business profile'}
+                            </h3>
+                            <p className="mt-1 text-sm leading-relaxed text-text-secondary">
+                                {providerProfile
+                                    ? `Your provider account represents one business: ${providerProfile.businessName}.`
+                                    : 'Add one business profile to respond to service requests and manage provider work.'}
+                            </p>
+                            <Link
+                                href={screenPaths['business-profile']}
+                                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-md border border-border-default px-4 py-2.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface-hover"
+                            >
+                                {providerProfile
+                                    ? 'Manage provider business profile'
+                                    : 'Open provider business profile'}
+                            </Link>
+                            <p className="mt-3 text-sm text-text-muted">
+                                One business profile per provider account. Team
+                                accounts are not supported.
+                            </p>
+                        </section>
                     </div>
                 </IdentityPanel>
             )}
@@ -765,45 +929,53 @@ export default function IdentityPrototype() {
             {screen === 'business-profile' && (
                 <IdentityPanel
                     title="Provider business profile"
-                    description="A provider account represents one business. There are no team members or additional business profiles in this prototype."
+                    description="A provider account represents one business. There are no team members or additional business profiles."
                 >
+                    {profileStatusMessage && (
+                        <div className="mb-5">
+                            <StatusMessage>
+                                {profileStatusMessage}
+                            </StatusMessage>
+                        </div>
+                    )}
                     <form
-                        onSubmit={submitBusinessProfile}
+                        onSubmit={submitProviderProfile}
                         className="grid gap-4"
                     >
                         <IdentityField
                             id="business-name"
+                            name="business_name"
                             label="Business name"
-                            value={businessName}
-                            onChange={(value) => {
-                                setBusinessName(value);
-                                setBusinessSaved(false);
-                            }}
-                            error={errors.businessName}
+                            value={providerProfileForm.data.business_name}
+                            onChange={(value) =>
+                                providerProfileForm.setData(
+                                    'business_name',
+                                    value,
+                                )
+                            }
+                            error={providerProfileForm.errors.business_name}
                         />
                         <div className="rounded-md border border-border-default bg-surface-subtle p-3 text-sm leading-relaxed text-text-secondary">
                             One business profile per provider account. Team
                             accounts are not supported.
                         </div>
-                        <PrimaryButton type="submit">
-                            Save mock profile
+                        <PrimaryButton
+                            type="submit"
+                            disabled={providerProfileForm.processing}
+                        >
+                            {providerProfileForm.processing
+                                ? 'Saving…'
+                                : providerProfile
+                                  ? 'Save business profile'
+                                  : 'Create business profile'}
                         </PrimaryButton>
-                        {businessSaved && (
-                            <p
-                                role="status"
-                                className="text-sm font-medium text-status-success"
-                            >
-                                Mock profile updated in this screen only;
-                                nothing was persisted.
-                            </p>
-                        )}
                     </form>
                 </IdentityPanel>
             )}
 
             <p className="text-center text-xs text-text-muted">
                 {isDashboardScreen
-                    ? `Prototype screen: ${currentScreen?.label ?? 'Account'}. Profile selection and business profiles remain prototypes.`
+                    ? `Account screen: ${currentScreen?.label ?? 'Account'}. Profiles are stored on this account and workspace access is checked by the server.`
                     : 'Account access uses server-side validation, secure sessions, and email verification.'}
             </p>
         </div>

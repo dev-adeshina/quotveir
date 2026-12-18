@@ -4,11 +4,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Unit 17 completed
+- Unit 18 completed
 
 ## Current Goal
 
-- Unit 17 — Account registration and email verification (completed).
+- Unit 18 — Client/provider profiles and role switching (`context/specs/18-client-provider-profile-and-role-switching.md`) (completed).
 
 ## Completed
 
@@ -32,6 +32,7 @@ Update this file after every meaningful implementation change.
 - Unit 15 — Reverb and Echo WebSocket infrastructure (`context/specs/15-reverb-echo-websocket-infrastructure.md`): configured Laravel Reverb and the `reverb` broadcasting driver from `REVERB_*` environment variables with blank example credentials, registered authenticated private channel authorization for a generic per-user test channel, and added request validation for private channel names and Pusher socket identifiers. Added the `TestBroadcast` event and browser-only Echo client with a test subscription helper covering payload validation, subscriber errors, connection status changes, and reconnects. Verified private subscription authorization, guest/cross-account/malformed-request denial, repeated broadcasts, failure wrapping, SSR safety, and exclusion of project chat and notification feeds.
 - Unit 16 — Scheduler and background-task infrastructure (`context/specs/16-scheduler-and-background-task-infrastructure.md`): configured Laravel's scheduler with environment-driven `APP_TIMEZONE` and `SCHEDULE_TIMEZONE` defaults (`UTC`), registered a single harmless daily scheduled task through scheduler-to-queue dispatch, and added `VerifyScheduledTaskJob` to persist processed and failed verification results with marker validation. Verified intended-time execution, timezone and daylight-saving evaluation, queue dispatch and next-day repeatability, duplicate idempotence, failure/retry behavior, input boundaries, console-only HTTP denial, and exclusion of business reminders, auto-approvals, expiry cleanup, and invoice automation.
 - Unit 17 — Account registration and email verification (`context/specs/17-account-registration-and-verification.md`): added normalized-email registration with unique enforcement, session sign-in/out, signed email verification with resend and expiry, Laravel password-broker recovery with hashed tokens, and verified-route policy honoring the unverified-account redirect to verification notice. Rendered identity screens now use real Inertia forms and server validation; team accounts and profile selection remain excluded.
+- Unit 18 — Client/provider profiles and role switching (`context/specs/18-client-provider-profile-and-role-switching.md`): added persisted client and single-business provider profiles, authenticated profile creation and updates, active-role switching, shared profile state, and server-side active-role/profile authorization across client/provider workspaces. Profiles remain on one verified account; no team or multiple-business support was added.
 
 ## In Progress
 
@@ -39,7 +40,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 18 — Client/provider profiles and role switching (`context/specs/18-client-provider-profile-and-role-switching.md`).
+- Unit 19 — Provider invitations and client service requests (`context/specs/19-provider-invitations-and-client-service-requests.md`).
 
 ## Open Questions
 
@@ -61,6 +62,7 @@ Update this file after every meaningful implementation change.
 - Unit 16 uses Laravel's `withSchedule` bootstrap registration for a single harmless `VerifyScheduledTaskJob` scheduled daily at `00:00` in `config('app.schedule_timezone')`, which falls back to `APP_TIMEZONE` (both default `UTC`). Scheduled runs dispatch through the configured queue connection and the job records success or safe failure results in the configured cache store, with marker validation and `withoutOverlapping` protection. Local execution uses `schedule:work`/`schedule:run`; no business reminders, auto-approvals, expiry cleanup, invoice automation, or HTTP scheduler routes are added.
 
 - Unit 17 uses Laravel's native session guard, `MustVerifyEmail` contract/trait, signed verification URLs with `auth.verification.expire` (default 60 minutes), and the password broker for hashed reset tokens, throttling, and expiry. Emails are normalized to trimmed lowercase at registration, login, and recovery; registration handles unique validation and database unique-constraint races, logs the new user in, and dispatches the native `Registered` event for the verification notification through the Resend mailer. Unverified users are redirected to `verification.notice` and protected dashboard/profile prototype routes use `auth` plus `verified`. Native framework notifications are used so no custom notifications, mail templates, jobs, team/profile tables, or profile-selection workflow are added.
+- Unit 18 stores role-specific details in `client_profiles` and `provider_profiles`, each constrained to one row per user by a unique foreign key. `users.active_role` records the selected workspace; authenticated, verified profile endpoints and active-role middleware enforce ownership and role access on the server. Profiles are shared only as limited Inertia summaries.
 
 ## Session Notes
 
@@ -88,3 +90,4 @@ Update this file after every meaningful implementation change.
 - Unit 15 verification: all 192 Laravel tests (1205 assertions) cover default Reverb broadcasting and server configuration with blank environment examples, private per-user test event payload and message/ID boundaries, successful and repeated broadcasts, provider failure wrapping, private channel authorization and cryptographic response, guest/cross-account/unregistered/malformed channel and socket denials, route request validation, and exclusion of chat and notification routes, events, and directories. Targeted Vitest coverage (24 tests) verifies environment resolution and validation, SSR safety, lazy singleton Echo initialization, private subscription payload boundaries, authorization error callbacks, reconnect/status transitions, and invalid user ID rejection. `npm run check`, `npm run types:check`, `npm run build`, PHPStan, and Pint pass; the full Vitest suite retains 45 pre-existing failures from unrelated mock drift in earlier UI tests. `.env` remained untouched and `.env.example` documents blank Reverb credential names.
 - Unit 16 verification: all 205 Laravel tests (1292 assertions) cover environment-driven application and scheduler timezone defaults, the single scheduled harmless job at midnight, due-time execution and queue dispatch followed by persisted cache result, next-day repeatability, timezone evaluation across daylight saving transitions, invalid and boundary markers, duplicate job idempotence, safe failed-job recording and queue retry, console-only access denial for guest and authenticated requests, and exclusion of business reminders and automation. `npm run check`, `npm run types:check`, `npm run build`, PHPStan, and Pint pass. No frontend files or `.env` files were changed.
 - Unit 17 verification: all 239 Laravel tests (1631 assertions) cover normalized-email registration, password hashing, unique-email validation and concurrent unique-constraint handling, unverified account state, Resend verification delivery and sanitized failure handling, signed verification valid/expired/tampered/cross-account/idempotent cases, resend throttle and verified-user behavior, unverified sign-in and verified-route policy, and password recovery request/reset lifecycle including unknown/invalid accounts, hashed single-use tokens, throttling, expiry boundaries, cross-account tokens, and sanitized delivery failure. Targeted identity Vitest suite (12 tests), `npm run check`, `npm run types:check`, `npm run build`, PHPStan with a 512 MB limit, and Pint pass. The full Vitest suite retains 33 pre-existing unrelated failures from earlier mock/test drift; `.env` remains untouched and no schema migration or extra dependency was needed.
+- Unit 18 verification: all 259 Laravel tests (1910 assertions), including profile create/update persistence, invalid input, duplicate prevention, cross-account policies, role switching, and authorization across all client/provider workspace routes, pass. Targeted identity Vitest tests (13), PHPStan, Pint, `npm run check`, `npm run types:check`, and `npm run build` pass. The three additive migrations were applied to local MySQL; schema inspection confirmed unique `user_id` constraints for both profile tables. No dependencies or `.env` files changed.
