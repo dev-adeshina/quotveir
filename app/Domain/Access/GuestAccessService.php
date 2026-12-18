@@ -125,25 +125,27 @@ class GuestAccessService
         $scopeType = $this->normalizeScopeType($scopeType);
         $this->assertValidScopeId($scopeId);
 
-        $grant = $this->findByTokenHash($token);
+        return DB::transaction(function () use ($token, $scopeType, $scopeId): GuestAccessGrant {
+            $grant = $this->findByTokenHash($token, lock: true);
 
-        if (! $grant instanceof GuestAccessGrant) {
-            throw new AuthorizationException('Guest access is not authorized.');
-        }
+            if (! $grant instanceof GuestAccessGrant) {
+                throw new AuthorizationException('Guest access is not authorized.');
+            }
 
-        $authenticatedUser = $this->auth->guard()->user();
-        $actor = $authenticatedUser instanceof User ? $authenticatedUser : null;
+            $authenticatedUser = $this->auth->guard()->user();
+            $actor = $authenticatedUser instanceof User ? $authenticatedUser : null;
 
-        $this->gate
-            ->forUser($actor)
-            ->authorize(GuestAccessGrantPolicy::READ_ABILITY, [
-                $grant,
-                $scopeType,
-                $scopeId,
-                $token,
-            ]);
+            $this->gate
+                ->forUser($actor)
+                ->authorize(GuestAccessGrantPolicy::READ_ABILITY, [
+                    $grant,
+                    $scopeType,
+                    $scopeId,
+                    $token,
+                ]);
 
-        return $grant;
+            return $grant;
+        });
     }
 
     public static function isValidTokenFormat(string $token): bool

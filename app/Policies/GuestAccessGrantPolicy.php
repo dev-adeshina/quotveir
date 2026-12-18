@@ -21,6 +21,20 @@ class GuestAccessGrantPolicy
         int $scopeId,
         #[\SensitiveParameter] string $token = '',
     ): bool {
+        if (! $grant->exists || $grant->getKey() === null) {
+            return false;
+        }
+
+        $persistedGrant = $grant->newQuery()
+            ->lockForUpdate()
+            ->find($grant->getKey());
+
+        if (! $persistedGrant instanceof GuestAccessGrant) {
+            return false;
+        }
+
+        $grant = $persistedGrant;
+
         if (! hash_equals($grant->token_hash, hash('sha256', $token))) {
             return false;
         }

@@ -4,7 +4,7 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Next unit pending
+- Unit 15 pending
 
 ## Current Goal
 
@@ -36,7 +36,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- To be determined.
+- Unit 15 — Reverb and Echo WebSocket infrastructure (`context/specs/15-reverb-echo-websocket-infrastructure.md`).
 
 ## Open Questions
 
@@ -77,3 +77,4 @@ Update this file after every meaningful implementation change.
 - Unit 12 verification: 111 Laravel tests (689 assertions) cover S3-compatible private disk configuration and blank example credentials, signed temporary URL generation, upload/metadata/delete persistence with private visibility, content-detected MIME validation and safe keys, size/key/TTL boundaries, cross-account authorization denial, idempotent deletes and repeated uploads, sanitized provider failures, and exclusion of attachments, payment proofs, public URLs, and routes. PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass.
 - Unit 13 verification: 134 Laravel tests (930 assertions) cover secure Dompdf configuration and private font paths, valid sample PDF output with embedded typography, page size/orientation and multi-page rendering, reusable stateless and duplicate renders, invalid HTML/UTF-8/control/length and option validation, inert script/PHP/remote content, sanitized rendering failures, owner-authorized private storage integration, and exclusion of business templates, delivery, jobs, tables, and HTTP routes. `phpunit.xml` sets a 256 MB test memory limit for Dompdf rendering. PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass.
 - Unit 14 verification: 154 Laravel tests (1115 assertions) cover random token generation, SHA-256 hash-at-rest without plaintext storage, normalized recipient email and scope validation, recipient email verification and idempotent retries, three-calendar-day expiry boundaries including daylight-saving transitions, early idempotent revocation, duplicate issuance, token-bound cross-scope and cross-account denial, read-only policy enforcement without writes or attachments, model factory states, and exclusion of quotation/invoice routes, templates, and tables. PHPStan, Pint, formatting/lint, and MySQL migration verification pass.
+- Unit 14 authorization follow-up: fixed stale grant models remaining authorized after revocation by reloading persisted grant state in the policy, and serialized token-based read authorization with revocation using a transaction and row lock. The added stale-policy regression now passes; all 154 Laravel tests (1117 assertions), PHPStan, and Pint pass.

@@ -222,16 +222,25 @@ test('revokes access idempotently and denies verification and reads after revoca
 
     $service = app(GuestAccessService::class);
     $issued = $service->issue('recipient@example.com', 'sample-document', 42);
-    $service->verifyRecipientEmail($issued->token, 'recipient@example.com');
+    $verifiedGrant = $service->verifyRecipientEmail($issued->token, 'recipient@example.com');
+
+    expect(Gate::forUser(null)->allows(
+        GuestAccessGrantPolicy::READ_ABILITY,
+        [$verifiedGrant, 'sample-document', 42, $issued->token],
+    ))->toBeTrue();
 
     $this->travelTo(CarbonImmutable::parse('2026-05-01 10:05:00', 'UTC'));
-    $revoked = $service->revoke($issued->grant);
+    $revoked = $service->revoke($verifiedGrant);
 
     expect($revoked->revoked_at?->format('Y-m-d H:i:s'))->toBe('2026-05-01 10:05:00');
     expect(fn () => $service->authorizeRead($issued->token, 'sample-document', 42))
         ->toThrow(AuthorizationException::class);
     expect(fn () => $service->verifyRecipientEmail($issued->token, 'recipient@example.com'))
         ->toThrow(AuthorizationException::class);
+    expect(Gate::forUser(null)->allows(
+        GuestAccessGrantPolicy::READ_ABILITY,
+        [$verifiedGrant, 'sample-document', 42, $issued->token],
+    ))->toBeFalse();
 
     $this->travelTo(CarbonImmutable::parse('2026-05-01 11:00:00', 'UTC'));
     $revokedAgain = $service->revoke($revoked);
