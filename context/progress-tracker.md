@@ -4,11 +4,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Unit 15 pending
+- Unit 15 completed
 
 ## Current Goal
 
-- Unit 14 — Expiring guest-access foundation (completed).
+- Unit 15 — Reverb and Echo WebSocket infrastructure (completed).
 
 ## Completed
 
@@ -29,6 +29,7 @@ Update this file after every meaningful implementation change.
 - Unit 12 — Private object storage infrastructure (`context/specs/12-private-object-storage-infrastructure.md`): configured the S3-compatible `s3` disk with private visibility, environment-driven endpoint and credentials without committed secrets, an enabled exception policy, and no permanent URL configuration. Added `PrivateObjectStorage` for owner-scoped uploads, persisted metadata, idempotent deletes, content-based file validation, safe UUID storage keys, and short-lived temporary URLs, with `PrivateObjectPolicy` authorization. Verified private visibility, cross-account denial, upload/metadata/delete retries, validation and size/key/TTL boundaries, sanitized provider failures, and exclusion of attachments, payment proofs, public file URLs, and HTTP routes.
 - Unit 13 — PDF rendering infrastructure (`context/specs/13-pdf-rendering-infrastructure.md`): configured `barryvdh/laravel-dompdf` with bundled DejaVu Sans typography, private font storage, and PHP, JavaScript, and remote access disabled; added stateless `PdfRenderer` for validated generic HTML with page-size/orientation options and sanitized failure exceptions. Verified valid sample PDF output, A4/letter/legal sizing and orientation, multi-page and reusable rendering, input/control/UTF-8/length boundaries, owner-authorized private storage integration, and exclusion of business templates, delivery, and HTTP routes.
 - Unit 14 — Expiring guest-access foundation (`context/specs/14-expiring-guest-access-foundation.md`): added `GuestAccessService`, `GuestAccessGrant`, `IssuedGuestAccess`, and `GuestAccessGrantPolicy` backed by the `guest_access_grants` table. Tokens use 32 random bytes, are stored only as SHA-256 hashes, and are scoped to a normalized invited email and generic resource scope with a three-calendar-day expiry. Verified email matching, exact expiry and revocation denials, idempotent verification/revocation and duplicate issuance, token-bound read authorization, read-only access, input boundaries, and exclusion of quotation/invoice routes, templates, and attachments.
+- Unit 15 — Reverb and Echo WebSocket infrastructure (`context/specs/15-reverb-echo-websocket-infrastructure.md`): configured Laravel Reverb and the `reverb` broadcasting driver from `REVERB_*` environment variables with blank example credentials, registered authenticated private channel authorization for a generic per-user test channel, and added request validation for private channel names and Pusher socket identifiers. Added the `TestBroadcast` event and browser-only Echo client with a test subscription helper covering payload validation, subscriber errors, connection status changes, and reconnects. Verified private subscription authorization, guest/cross-account/malformed-request denial, repeated broadcasts, failure wrapping, SSR safety, and exclusion of project chat and notification feeds.
 
 ## In Progress
 
@@ -36,7 +37,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 15 — Reverb and Echo WebSocket infrastructure (`context/specs/15-reverb-echo-websocket-infrastructure.md`).
+- To be determined after Unit 15.
 
 ## Open Questions
 
@@ -54,6 +55,7 @@ Update this file after every meaningful implementation change.
 - Unit 12 uses Laravel's `s3` disk backed by `league/flysystem-aws-s3-v3` as S3-compatible private object storage with private visibility, no permanent URL, and endpoint/path-style configuration from environment variables. `PrivateObjectStorage` enforces content-detected file validation, 10 MB size limits, safe UUID keys under owner namespaces, generic provider-failure exceptions, idempotent deletes, and bounded short-lived temporary URLs; `PrivateObjectPolicy` authorizes object access by owning user without adding attachment, payment-proof, or HTTP file-serving features.
 - Unit 13 uses `barryvdh/laravel-dompdf` (Dompdf) with bundled DejaVu Sans font subsetting, private font storage under `storage/app/private/dompdf/fonts`, print media default, and disabled PHP, JavaScript, and remote access. `PdfRenderer` renders validated trusted HTML to PDF bytes with supported paper sizes and orientations, fresh wrapper instances per render, and generic failure exceptions; business quotation/invoice templates, persistence, and delivery remain in later units.
 - Unit 14 uses `App\Domain\Access` with the MySQL-backed `guest_access_grants` table storing normalized recipient email, SHA-256 token hash, generic scope type/ID, sent/expiry timestamps, email verification time, and revocation time. `GuestAccessService` issues 32-byte random tokens, requires matching recipient email verification before reads, enforces three-calendar-day expiry and early revocation idempotently, and delegates read-only authorization to `GuestAccessGrantPolicy`, which also requires the matching bearer token; quotation/invoice integration, attachment delivery, email delivery, and HTTP routes remain in later units.
+- Unit 15 uses Laravel Reverb with the framework `reverb` broadcasting driver configured from `REVERB_*` variables and a browser-only Laravel Echo/Pusher client configured from `VITE_REVERB_*`. Private channel authorization is registered in `routes/channels.php` for the generic `test.{userId}` channel and validated at `/broadcasting/auth` for private channel names, Pusher socket identifiers, and self-only user ownership; the `TestBroadcast` event and `subscribeToTestBroadcast` helper provide infrastructure verification with payload validation and reconnect/error status handling without adding project chat or notification feeds.
 
 ## Session Notes
 
@@ -78,3 +80,4 @@ Update this file after every meaningful implementation change.
 - Unit 13 verification: 134 Laravel tests (930 assertions) cover secure Dompdf configuration and private font paths, valid sample PDF output with embedded typography, page size/orientation and multi-page rendering, reusable stateless and duplicate renders, invalid HTML/UTF-8/control/length and option validation, inert script/PHP/remote content, sanitized rendering failures, owner-authorized private storage integration, and exclusion of business templates, delivery, jobs, tables, and HTTP routes. `phpunit.xml` sets a 256 MB test memory limit for Dompdf rendering. PHPStan, Pint, frontend formatting/lint, TypeScript, and production build pass.
 - Unit 14 verification: 154 Laravel tests (1115 assertions) cover random token generation, SHA-256 hash-at-rest without plaintext storage, normalized recipient email and scope validation, recipient email verification and idempotent retries, three-calendar-day expiry boundaries including daylight-saving transitions, early idempotent revocation, duplicate issuance, token-bound cross-scope and cross-account denial, read-only policy enforcement without writes or attachments, model factory states, and exclusion of quotation/invoice routes, templates, and tables. PHPStan, Pint, formatting/lint, and MySQL migration verification pass.
 - Unit 14 authorization follow-up: fixed stale grant models remaining authorized after revocation by reloading persisted grant state in the policy, and serialized token-based read authorization with revocation using a transaction and row lock. The added stale-policy regression now passes; all 154 Laravel tests (1117 assertions), PHPStan, and Pint pass.
+- Unit 15 verification: all 192 Laravel tests (1205 assertions) cover default Reverb broadcasting and server configuration with blank environment examples, private per-user test event payload and message/ID boundaries, successful and repeated broadcasts, provider failure wrapping, private channel authorization and cryptographic response, guest/cross-account/unregistered/malformed channel and socket denials, route request validation, and exclusion of chat and notification routes, events, and directories. Targeted Vitest coverage (24 tests) verifies environment resolution and validation, SSR safety, lazy singleton Echo initialization, private subscription payload boundaries, authorization error callbacks, reconnect/status transitions, and invalid user ID rejection. `npm run check`, `npm run types:check`, `npm run build`, PHPStan, and Pint pass; the full Vitest suite retains 45 pre-existing failures from unrelated mock drift in earlier UI tests. `.env` remained untouched and `.env.example` documents blank Reverb credential names.

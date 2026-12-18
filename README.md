@@ -120,6 +120,26 @@ Verification and revocation are idempotent, read access is enforced by
 attachments. Quotation and invoice templates, delivery, HTTP routes, and
 attachments belong to later units.
 
+## Realtime broadcasting
+
+Real-time updates use Laravel Reverb through the `reverb` broadcasting driver
+and Laravel Echo with `pusher-js` in the browser. Set
+`BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`,
+`REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`, and the
+matching `VITE_REVERB_*` variables; keep credentials out of version control.
+`.env.example` documents the required variable names without credential values.
+
+Start the WebSocket server with `php artisan reverb:start` alongside the
+application and Vite. `resources/js/lib/echo-client.ts` initializes Echo lazily
+in the browser only and reads the `VITE_REVERB_*` connection settings.
+
+Broadcast `App\Events\TestBroadcast` to the authenticated user's private
+`test.{userId}` channel and authorize subscriptions in `routes/channels.php`.
+The `/broadcasting/auth` endpoint rejects unauthenticated, cross-account, and
+malformed private channel authorization requests. The Echo helper validates
+received test payloads and exposes connection status, error, and reconnect
+callbacks; project chat and business notification feeds belong to later units.
+
 Run the available checks before submitting changes:
 
 ```bash
