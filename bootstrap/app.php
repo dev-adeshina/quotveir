@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ValidateBroadcastAuthRequest;
+use App\Jobs\VerifyScheduledTaskJob;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,6 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../routes/channels.php',
         ['middleware' => ['web', ValidateBroadcastAuthRequest::class]],
     )
+    ->withSchedule(function (Schedule $schedule): void {
+        $schedule->job(new VerifyScheduledTaskJob(VerifyScheduledTaskJob::SCHEDULE_MARKER))
+            ->dailyAt(VerifyScheduledTaskJob::SCHEDULE_TIME)
+            ->withoutOverlapping();
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
             HandleInertiaRequests::class,

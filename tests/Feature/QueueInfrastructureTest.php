@@ -2,6 +2,7 @@
 
 use App\Console\Commands\QueueWorkCommand;
 use App\Jobs\VerifyQueueJob;
+use App\Jobs\VerifyScheduledTaskJob;
 use Illuminate\Queue\Worker;
 use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Carbon;
@@ -314,7 +315,7 @@ test('includes only the harmless queue verification job', function () {
         ->values()
         ->all();
 
-    expect($jobClasses)->toBe([VerifyQueueJob::class]);
+    expect($jobClasses)->toBe([VerifyQueueJob::class, VerifyScheduledTaskJob::class]);
     expect(is_dir(app_path('Notifications')))->toBeFalse();
 });
 

@@ -65,7 +65,20 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scheduler Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Scheduled tasks are evaluated in this timezone. When it is blank or not
+    | set, the scheduler uses the application timezone so local and server
+    | schedules remain aligned.
+    |
+    */
+
+    'schedule_timezone' => env('SCHEDULE_TIMEZONE') ?: env('APP_TIMEZONE', 'UTC'),
 
     /*
     |--------------------------------------------------------------------------

@@ -56,6 +56,21 @@ supervise `php artisan queue:work`, restart workers during deployment with
 `php artisan queue:restart`, inspect failed jobs with `php artisan queue:failed`,
 and requeue them with `php artisan queue:retry <uuid>`.
 
+## Scheduled tasks
+
+Laravel's scheduler runs one harmless verification job,
+`App\Jobs\VerifyScheduledTaskJob`, daily at `00:00` in the configured
+scheduler timezone. `APP_TIMEZONE` and `SCHEDULE_TIMEZONE` default to `UTC`;
+when `SCHEDULE_TIMEZONE` is blank, the scheduler follows `APP_TIMEZONE`.
+The scheduled task dispatches the job through the configured queue connection,
+and the job records its result in the configured cache store when a worker
+processes it.
+
+Run the scheduler locally with `php artisan schedule:work` instead of adding a
+local cron entry, trigger a single due run with `php artisan schedule:run`, or
+inspect tasks with `php artisan schedule:list`. Business reminders, expiry
+cleanup, auto-approvals, and invoice automation are not scheduled.
+
 ## Email delivery
 
 Transactional email uses Resend through Laravel's `resend` mailer and the
