@@ -5,6 +5,7 @@ import { DataTable } from '@/components/ui/DataTable';
 import { StatCard } from '@/components/ui/StatCard';
 import { AppLayout } from '@/layouts/AppLayout';
 import { mockProjectWorkspaces } from '@/lib/mock/project-workspace';
+import { toServiceRequestData } from '@/lib/service-requests';
 import {
     invoices as providerInvoices,
     projects as providerProjects,
@@ -16,8 +17,8 @@ import {
     mockServiceRequests,
     mockUser,
     type MockInvoice,
-    type MockServiceRequest,
 } from '@/lib/mock/data';
+import type { ServiceRequestData } from '@/types/service-requests';
 
 const invoiceColumns = [
     {
@@ -47,16 +48,17 @@ const invoiceColumns = [
     },
 ];
 
-export default function ProviderDashboard() {
-    const incomingRequests = mockServiceRequests.filter(
-        (request) =>
-            request.providerEmail.toLowerCase() ===
-            mockUser.email.toLowerCase(),
-    );
-    const requestsToReview = incomingRequests.filter(
-        (request) => request.status === 'New',
-    );
-
+export default function ProviderDashboard({
+    requests: incomingRequests = mockServiceRequests
+        .filter(
+            (request) =>
+                request.providerEmail.toLowerCase() ===
+                mockUser.email.toLowerCase(),
+        )
+        .map(toServiceRequestData),
+}: {
+    requests?: ServiceRequestData[];
+}) {
     return (
         <AppLayout
             title="Provider overview"
@@ -65,9 +67,9 @@ export default function ProviderDashboard() {
             <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
-                        label="New requests"
-                        value={requestsToReview.length}
-                        detail="Client-created mock requests"
+                        label="Incoming requests"
+                        value={incomingRequests.length}
+                        detail="Client-created service requests"
                     />
                     <StatCard label="Quotations" value={mockQuotes.length} />
                     <StatCard
@@ -103,41 +105,39 @@ export default function ProviderDashboard() {
                         }
                     />
                     <CardBody>
-                        {requestsToReview.length === 0 ? (
+                        {incomingRequests.length === 0 ? (
                             <p className="text-sm text-text-secondary">
                                 No incoming service requests yet.
                             </p>
                         ) : (
                             <div className="grid gap-3">
-                                {requestsToReview
-                                    .slice(0, 3)
-                                    .map((request: MockServiceRequest) => (
-                                        <div
-                                            key={request.id}
-                                            className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
-                                        >
-                                            <div>
-                                                <p className="font-medium text-text-primary">
-                                                    {request.title}
-                                                </p>
-                                                <p className="mt-1 text-xs text-text-muted">
-                                                    From {request.client} ·{' '}
-                                                    {request.requestedDocument}{' '}
-                                                    requested
-                                                </p>
-                                            </div>
-                                            <Link
-                                                href={requests.url({
-                                                    query: {
-                                                        request: request.id,
-                                                    },
-                                                })}
-                                                className="text-sm font-medium text-brand-cobalt hover:underline"
-                                            >
-                                                View request
-                                            </Link>
+                                {incomingRequests.slice(0, 3).map((request) => (
+                                    <div
+                                        key={request.id}
+                                        className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <div>
+                                            <p className="font-medium text-text-primary">
+                                                {request.title}
+                                            </p>
+                                            <p className="mt-1 text-xs text-text-muted">
+                                                From {request.client} ·{' '}
+                                                {request.requestedDocument}{' '}
+                                                requested
+                                            </p>
                                         </div>
-                                    ))}
+                                        <Link
+                                            href={requests.url({
+                                                query: {
+                                                    request: request.id,
+                                                },
+                                            })}
+                                            className="text-sm font-medium text-brand-cobalt hover:underline"
+                                        >
+                                            View request
+                                        </Link>
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </CardBody>

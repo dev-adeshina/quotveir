@@ -3,7 +3,18 @@ import ProjectTimeline from '@/pages/project-timeline';
 import InvoiceWorkspace from '@/pages/prototype/invoices';
 import ProjectCommunication from '@/pages/prototype/project-communication';
 import QuotationWorkspace from '@/pages/prototype/quotations';
-import ServiceRequests from '@/pages/prototype/service-requests';
+import ServiceRequests from '@/pages/service-requests';
+import type {
+    ServiceRequestData,
+    ServiceRequestView,
+} from '@/types/service-requests';
+
+interface WorkspaceProps {
+    pageKey: string;
+    view?: ServiceRequestView;
+    requests?: ServiceRequestData[];
+    serviceRequest?: ServiceRequestData | null;
+}
 
 interface WorkspacePageProps {
     eyebrow: string;
@@ -79,13 +90,32 @@ const workspacePages: Record<string, WorkspacePageProps> = {
     },
 };
 
-export default function Workspace({ pageKey }: { pageKey: string }) {
+export default function Workspace({
+    pageKey,
+    view = 'list',
+    requests = [],
+    serviceRequest = null,
+}: WorkspaceProps) {
     if (pageKey === 'client-requests') {
-        return <ServiceRequests role="client" />;
+        return (
+            <ServiceRequests
+                role="client"
+                view={view}
+                requests={requests}
+                serviceRequest={serviceRequest}
+            />
+        );
     }
 
     if (pageKey === 'provider-requests') {
-        return <ServiceRequests role="provider" />;
+        return (
+            <ServiceRequests
+                role="provider"
+                view={view}
+                requests={requests}
+                serviceRequest={serviceRequest}
+            />
+        );
     }
 
     if (pageKey === 'client-quotations' || pageKey === 'provider-quotations') {

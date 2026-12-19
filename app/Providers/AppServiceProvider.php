@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Console\Commands\QueueWorkCommand;
 use App\Domain\Access\GuestAccessGrant;
+use App\Domain\ServiceRequests\ServiceRequest;
 use App\Models\User;
 use App\Policies\GuestAccessGrantPolicy;
 use App\Policies\PrivateObjectPolicy;
+use App\Policies\ServiceRequestPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Gate::policy(GuestAccessGrant::class, GuestAccessGrantPolicy::class);
+        Gate::policy(ServiceRequest::class, ServiceRequestPolicy::class);
 
         Gate::define(PrivateObjectPolicy::ACCESS_ABILITY, function (User $user, string $storageKey): bool {
             return (new PrivateObjectPolicy)->access($user, $storageKey);

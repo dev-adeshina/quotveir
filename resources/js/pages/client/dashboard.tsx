@@ -10,14 +10,15 @@ import {
     requests,
 } from '@/routes/client';
 import { mockProjectWorkspaces } from '@/lib/mock/project-workspace';
+import { toServiceRequestData } from '@/lib/service-requests';
 import {
     mockInvoices,
     mockQuotes,
     mockServiceRequests,
-    type MockServiceRequest,
     type MockInvoice,
     type MockQuote,
 } from '@/lib/mock/data';
+import type { ServiceRequestData } from '@/types/service-requests';
 
 const quoteColumns = [
     {
@@ -76,7 +77,11 @@ const invoiceColumns = [
     },
 ];
 
-export default function ClientDashboard() {
+export default function ClientDashboard({
+    requests: serviceRequests = mockServiceRequests.map(toServiceRequestData),
+}: {
+    requests?: ServiceRequestData[];
+}) {
     const sharedQuotes = mockQuotes.filter((quote) => quote.status !== 'Draft');
     const sharedInvoices = mockInvoices.filter(
         (invoice) => invoice.status !== 'Draft',
@@ -90,8 +95,8 @@ export default function ClientDashboard() {
             <div className="space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <StatCard
-                        label="Open requests"
-                        value={mockServiceRequests.length}
+                        label="Service requests"
+                        value={serviceRequests.length}
                     />
                     <StatCard label="Quotations" value={sharedQuotes.length} />
                     <StatCard label="Invoices" value={sharedInvoices.length} />
@@ -104,7 +109,7 @@ export default function ClientDashboard() {
                 <Card>
                     <CardHeader
                         title="Service requests"
-                        description="Mock requests and provider invitation previews."
+                        description="Requests and provider invitation previews."
                         action={
                             <Link
                                 href={requests.url({
@@ -117,7 +122,7 @@ export default function ClientDashboard() {
                         }
                     />
                     <CardBody>
-                        {mockServiceRequests.length === 0 ? (
+                        {serviceRequests.length === 0 ? (
                             <div className="grid justify-items-start gap-2">
                                 <p className="text-sm text-text-secondary">
                                     No service requests yet.
@@ -133,34 +138,32 @@ export default function ClientDashboard() {
                             </div>
                         ) : (
                             <div className="grid gap-3">
-                                {mockServiceRequests
-                                    .slice(0, 3)
-                                    .map((request: MockServiceRequest) => (
-                                        <div
-                                            key={request.id}
-                                            className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
-                                        >
-                                            <div>
-                                                <p className="font-medium text-text-primary">
-                                                    {request.title}
-                                                </p>
-                                                <p className="mt-1 text-xs text-text-muted">
-                                                    {request.requestedDocument}{' '}
-                                                    · {request.providerEmail}
-                                                </p>
-                                            </div>
-                                            <Link
-                                                href={requests.url({
-                                                    query: {
-                                                        request: request.id,
-                                                    },
-                                                })}
-                                                className="text-sm font-medium text-brand-cobalt hover:underline"
-                                            >
-                                                View request
-                                            </Link>
+                                {serviceRequests.slice(0, 3).map((request) => (
+                                    <div
+                                        key={request.id}
+                                        className="flex flex-col gap-2 rounded-md border border-border-default p-4 sm:flex-row sm:items-center sm:justify-between"
+                                    >
+                                        <div>
+                                            <p className="font-medium text-text-primary">
+                                                {request.title}
+                                            </p>
+                                            <p className="mt-1 text-xs text-text-muted">
+                                                {request.requestedDocument} ·{' '}
+                                                {request.providerEmail}
+                                            </p>
                                         </div>
-                                    ))}
+                                        <Link
+                                            href={requests.url({
+                                                query: {
+                                                    request: request.id,
+                                                },
+                                            })}
+                                            className="text-sm font-medium text-brand-cobalt hover:underline"
+                                        >
+                                            View request
+                                        </Link>
+                                    </div>
+                                ))}
                             </div>
                         )}
                     </CardBody>

@@ -4,11 +4,11 @@ Update this file after every meaningful implementation change.
 
 ## Current Phase
 
-- Unit 18 completed
+- Unit 19 completed
 
 ## Current Goal
 
-- Unit 18 — Client/provider profiles and role switching (`context/specs/18-client-provider-profile-and-role-switching.md`) (completed).
+- Unit 19 — Provider invitations and client service requests (`context/specs/19-provider-invitations-and-client-service-requests.md`) (completed).
 
 ## Completed
 
@@ -33,6 +33,7 @@ Update this file after every meaningful implementation change.
 - Unit 16 — Scheduler and background-task infrastructure (`context/specs/16-scheduler-and-background-task-infrastructure.md`): configured Laravel's scheduler with environment-driven `APP_TIMEZONE` and `SCHEDULE_TIMEZONE` defaults (`UTC`), registered a single harmless daily scheduled task through scheduler-to-queue dispatch, and added `VerifyScheduledTaskJob` to persist processed and failed verification results with marker validation. Verified intended-time execution, timezone and daylight-saving evaluation, queue dispatch and next-day repeatability, duplicate idempotence, failure/retry behavior, input boundaries, console-only HTTP denial, and exclusion of business reminders, auto-approvals, expiry cleanup, and invoice automation.
 - Unit 17 — Account registration and email verification (`context/specs/17-account-registration-and-verification.md`): added normalized-email registration with unique enforcement, session sign-in/out, signed email verification with resend and expiry, Laravel password-broker recovery with hashed tokens, and verified-route policy honoring the unverified-account redirect to verification notice. Rendered identity screens now use real Inertia forms and server validation; team accounts and profile selection remain excluded.
 - Unit 18 — Client/provider profiles and role switching (`context/specs/18-client-provider-profile-and-role-switching.md`): added persisted client and single-business provider profiles, authenticated profile creation and updates, active-role switching, shared profile state, and server-side active-role/profile authorization across client/provider workspaces. Profiles remain on one verified account; no team or multiple-business support was added.
+- Unit 19 — Provider invitations and client service requests (`context/specs/19-provider-invitations-and-client-service-requests.md`): added a persisted `service_requests` table, a client-created quotation/invoice request action, invitation email delivery through `TransactionalMailer` with safe failure handling, and server-backed Inertia request workspaces and dashboard summaries. Repeated identical submissions within one hour reuse the request without resending the invitation. Server-side policies restrict each request to its owning client profile and the email-matching provider profile; requests are read-only with no approval state, provider marketplace, or acceptance/rejection workflow.
 
 ## In Progress
 
@@ -40,7 +41,7 @@ Update this file after every meaningful implementation change.
 
 ## Next Up
 
-- Unit 19 — Provider invitations and client service requests (`context/specs/19-provider-invitations-and-client-service-requests.md`).
+- Unit 20 — Quotation drafting and editing (`context/specs/20-quotation-drafting-and-editing.md`).
 
 ## Open Questions
 
@@ -63,6 +64,8 @@ Update this file after every meaningful implementation change.
 
 - Unit 17 uses Laravel's native session guard, `MustVerifyEmail` contract/trait, signed verification URLs with `auth.verification.expire` (default 60 minutes), and the password broker for hashed reset tokens, throttling, and expiry. Emails are normalized to trimmed lowercase at registration, login, and recovery; registration handles unique validation and database unique-constraint races, logs the new user in, and dispatches the native `Registered` event for the verification notification through the Resend mailer. Unverified users are redirected to `verification.notice` and protected dashboard/profile prototype routes use `auth` plus `verified`. Native framework notifications are used so no custom notifications, mail templates, jobs, team/profile tables, or profile-selection workflow are added.
 - Unit 18 stores role-specific details in `client_profiles` and `provider_profiles`, each constrained to one row per user by a unique foreign key. `users.active_role` records the selected workspace; authenticated, verified profile endpoints and active-role middleware enforce ownership and role access on the server. Profiles are shared only as limited Inertia summaries.
+
+- Unit 19 stores client-to-provider requests in `service_requests` with a client profile foreign key, normalized provider email, requested document type, title, description, and invitation timestamp; there is no status or approval column. `CreateServiceRequest` persists inside a transaction with a one-hour identical-request idempotency window, then sends the invitation through `TransactionalMailer` outside the transaction and logs safe delivery failures. `ServiceRequestPolicy` limits reads to the owning client profile or the email-matching provider profile, and the React request workspace renders server-provided Inertia props rather than local mock request state.
 
 ## Session Notes
 
@@ -91,3 +94,4 @@ Update this file after every meaningful implementation change.
 - Unit 16 verification: all 205 Laravel tests (1292 assertions) cover environment-driven application and scheduler timezone defaults, the single scheduled harmless job at midnight, due-time execution and queue dispatch followed by persisted cache result, next-day repeatability, timezone evaluation across daylight saving transitions, invalid and boundary markers, duplicate job idempotence, safe failed-job recording and queue retry, console-only access denial for guest and authenticated requests, and exclusion of business reminders and automation. `npm run check`, `npm run types:check`, `npm run build`, PHPStan, and Pint pass. No frontend files or `.env` files were changed.
 - Unit 17 verification: all 239 Laravel tests (1631 assertions) cover normalized-email registration, password hashing, unique-email validation and concurrent unique-constraint handling, unverified account state, Resend verification delivery and sanitized failure handling, signed verification valid/expired/tampered/cross-account/idempotent cases, resend throttle and verified-user behavior, unverified sign-in and verified-route policy, and password recovery request/reset lifecycle including unknown/invalid accounts, hashed single-use tokens, throttling, expiry boundaries, cross-account tokens, and sanitized delivery failure. Targeted identity Vitest suite (12 tests), `npm run check`, `npm run types:check`, `npm run build`, PHPStan with a 512 MB limit, and Pint pass. The full Vitest suite retains 33 pre-existing unrelated failures from earlier mock/test drift; `.env` remains untouched and no schema migration or extra dependency was needed.
 - Unit 18 verification: all 259 Laravel tests (1910 assertions), including profile create/update persistence, invalid input, duplicate prevention, cross-account policies, role switching, and authorization across all client/provider workspace routes, pass. Targeted identity Vitest tests (13), PHPStan, Pint, `npm run check`, `npm run types:check`, and `npm run build` pass. The three additive migrations were applied to local MySQL; schema inspection confirmed unique `user_id` constraints for both profile tables. No dependencies or `.env` files changed.
+- Unit 19 verification: all 280 Laravel tests (2141 assertions) pass, including 21 new service-request tests covering persistence, invitation email delivery, safe delivery failure, validation boundaries, one-hour duplicate/retry idempotency, invitation timestamp serialization, owner/intended-provider access, guest/unverified/wrong-role/cross-account denial, and no approval state, marketplace, or approval actions. Targeted service-request Vitest tests (11), PHPStan, Pint, `npm run check`, `npm run types:check`, and `npm run build` pass. The additive migration was applied to local MySQL. No dependencies or `.env` files changed; the build retains the existing optional `fontaine` notice.

@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\ServiceRequests\ServiceRequestController;
 use App\Http\Middleware\EnsureActiveRole;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -74,9 +75,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth', 'verified', EnsureActiveRole::class.':'.User::ROLE_CLIENT])->group(function () {
-    Route::inertia('/client/dashboard', 'client/dashboard')->name('client.dashboard');
-    Route::inertia('/client/requests', 'workspace', ['pageKey' => 'client-requests'])
+    Route::get('/client/dashboard', [ServiceRequestController::class, 'clientDashboard'])
+        ->name('client.dashboard');
+    Route::get('/client/requests', [ServiceRequestController::class, 'clientIndex'])
         ->name('client.requests');
+    Route::post('/client/requests', [ServiceRequestController::class, 'store'])
+        ->name('client.requests.store');
     Route::inertia('/client/quotations', 'workspace', ['pageKey' => 'client-quotations'])
         ->name('client.quotations');
     Route::inertia('/client/invoices', 'workspace', ['pageKey' => 'client-invoices'])
@@ -90,9 +94,9 @@ Route::middleware(['auth', 'verified', EnsureActiveRole::class.':'.User::ROLE_CL
 });
 
 Route::middleware(['auth', 'verified', EnsureActiveRole::class.':'.User::ROLE_PROVIDER])->group(function () {
-    Route::inertia('/provider/dashboard', 'provider/dashboard')
+    Route::get('/provider/dashboard', [ServiceRequestController::class, 'providerDashboard'])
         ->name('provider.dashboard');
-    Route::inertia('/provider/requests', 'workspace', ['pageKey' => 'provider-requests'])
+    Route::get('/provider/requests', [ServiceRequestController::class, 'providerIndex'])
         ->name('provider.requests');
     Route::inertia('/provider/quotations', 'workspace', ['pageKey' => 'provider-quotations'])
         ->name('provider.quotations');
